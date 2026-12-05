@@ -223,18 +223,33 @@ function switchSuggest(oppB,env){
 function renderFieldBar(){
  const c=state.c; const d=state.mode==='double';
  const ch=(k,l,v)=>{const on=v===undefined?!!c[k]:c[k]===v;return `<button class="fc ${on?'on':''}" data-act="fld" data-k="${k}"${v!==undefined?` data-v="${v}"`:''}>${l}</button>`;};
+ const cy=(k,l,mx)=>{const n=c[k]||0;return `<button class="fc ${n?'on':''}" data-act="fldc" data-k="${k}" data-m="${mx}">${l}${n?' ×'+n:''}</button>`;};
  return `<div class="fbar">
  <div class="frow"><span class="fl">天気</span>${ch('weatherSel','自動','auto')}${ch('weatherSel','なし','なし')}${ch('weatherSel','☀はれ','はれ')}${ch('weatherSel','☔あめ','あめ')}${ch('weatherSel','すな','すな')}${ch('weatherSel','❄ゆき','ゆき')}</div>
  <div class="frow"><span class="fl">フィールド</span>${ch('terrainSel','自動','auto')}${ch('terrainSel','なし','なし')}${ch('terrainSel','グラスフィールド','グラス')}${ch('terrainSel','サイコフィールド','サイコ')}${ch('terrainSel','エレキフィールド','エレキ')}${ch('terrainSel','ミストフィールド','ミスト')}</div>
  <div class="frow"><span class="fl">相手側</span>${ch('refOpp','リフレクター')}${ch('lightOpp','ひかりのかべ')}${ch('veilOpp','オーロラベール')}${ch('twOpp','おいかぜ')}${d?ch('hhOpp','てだすけ'):''}</div>
  <div class="frow"><span class="fl">自分側</span>${ch('refMe','リフレクター')}${ch('lightMe','ひかりのかべ')}${ch('veilMe','オーロラベール')}${ch('twMe','おいかぜ')}${d?ch('hhMe','てだすけ'):''}</div>
+ <div class="frow"><span class="fl">相手の場に<br>まいた</span>${ch('srOpp','ステロ')}${cy('spkOpp','まきびし',3)}${cy('tspOpp','どくびし',2)}${ch('webOpp','ねばねばネット')}</div>
+ <div class="frow"><span class="fl">自分の場に<br>まかれた</span>${ch('srMe','ステロ')}${cy('spkMe','まきびし',3)}${cy('tspMe','どくびし',2)}${ch('webMe','ねばねばネット')}</div>
  <div class="frow"><span class="fl">全体</span>${ch('tr','トリックルーム')}</div>
- <div class="sub">タップでオン・オフ。いくつでも同時にオンにできます（例：リフレクターとひかりのかべ）。</div></div>`;
+ <div class="sub">タップでオン・オフ。いくつでも同時にオンにできます（例：リフレクターとひかりのかべ）。まきびし・どくびしはタップするたびに枚数が増え、最大の次で0に戻ります。設置技は、交代で出てきたときの削りとして試合中ナビの交代先の計算に入ります。</div></div>`;
 }
-function fieldCount(){const c=state.c;return (c.weatherSel!=='auto'?1:0)+(c.terrainSel!=='auto'?1:0)+['refMe','lightMe','veilMe','twMe','hhMe','refOpp','lightOpp','veilOpp','twOpp','hhOpp','tr'].filter(k=>c[k]).length;}
+// 設置技（ステロ・まきびし・どくびし・ねばねばネット）：side='Me'は自分の場にまかれたもの
+const HZ=['sr','spk','tsp','web'];
+function hzOn(side){const c=state.c;return !!(c['sr'+side]||c['spk'+side]||c['tsp'+side]||c['web'+side]);}
+function hazardOn(b,side,env){const c=state.c;const r={pct:0,notes:[],st:'',web:false};
+ if(!hzOn(side))return r;
+ if(b.item==='あつぞこブーツ'){r.notes.push('あつぞこブーツで設置技を受けない');return r;}
+ const mg=b.ability==='マジックガード';const gr=grounded(b,env);
+ if(c['sr'+side]&&!mg){const p=12.5*typeEff('いわ',b.types);r.pct+=p;r.notes.push(`ステロ${Math.round(p*10)/10}%`);}
+ const sp=c['spk'+side]||0; if(sp&&gr&&!mg){const p=[0,12.5,16.7,25][sp];r.pct+=p;r.notes.push(`まきびし${p}%`);}
+ const ts=c['tsp'+side]||0; if(ts&&gr){if(b.types.includes('どく'))r.notes.push('どくびしを回収');else if(!b.types.includes('はがね')&&!b.status){r.st=ts>=2?'もうどく':'どく';r.notes.push(`どくびしで${r.st}`);}}
+ if(c['web'+side]&&gr){r.web=true;r.notes.push('ねばねばネットで素早さ−1');}
+ return r;}
+function fieldCount(){const c=state.c;return (c.weatherSel!=='auto'?1:0)+(c.terrainSel!=='auto'?1:0)+['refMe','lightMe','veilMe','twMe','hhMe','refOpp','lightOpp','veilOpp','twOpp','hhOpp','tr',...HZ.map(k=>k+'Me'),...HZ.map(k=>k+'Opp')].filter(k=>c[k]).length;}
 function fieldSummary(){const c=state.c;const x=[];
  if(c.weatherSel!=='auto')x.push('天気:'+c.weatherSel);if(c.terrainSel!=='auto')x.push('フィールド:'+c.terrainSel);
- const w=(s)=>[c['ref'+s]&&'リフレクター',c['light'+s]&&'ひかりのかべ',c['veil'+s]&&'オーロラベール',c['tw'+s]&&'おいかぜ',c['hh'+s]&&'てだすけ'].filter(Boolean);
+ const w=(s)=>[c['ref'+s]&&'リフレクター',c['light'+s]&&'ひかりのかべ',c['veil'+s]&&'オーロラベール',c['tw'+s]&&'おいかぜ',c['hh'+s]&&'てだすけ',c['sr'+s]&&'ステロ',c['spk'+s]&&('まきびし'+c['spk'+s]),c['tsp'+s]&&('どくびし'+c['tsp'+s]),c['web'+s]&&'ねばねばネット'].filter(Boolean);
  const o=w('Opp'),m=w('Me'); if(o.length)x.push('相手側:'+o.join('・')); if(m.length)x.push('自分側:'+m.join('・')); if(c.tr)x.push('トリックルーム'); return x;}
 function renderConditions(){
  const c=state.c; const d=state.mode==='double';
@@ -420,10 +435,12 @@ function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed,m
  bench.forEach(bi=>{const bm=state.parties[pi].mons[bi.i];const b=useItem(buildBattler(bm,'me',bi.mega),bi.used); b.status=bi.st||'';
   const e2=Object.assign({},env0,{hp:{me:bi.hp,opp:oHp}});
   let worst=0,wn='';(o.moves||[]).forEach(mv=>{const r=calc(o,b,mv,resolveField(b,o,e2));if(r&&!r.unknown&&!r.zero){const p=r.dmg[15]/b.stats.H*100;if(p>worst){worst=p;wn=mv;}}});
-  const left=bi.hp-worst; if(left<=0){out.push({type:'sw',v:-50,label:`${b.form}に交代`,why:`交代した直後に『${wn}』で倒される可能性が高い`});return;}
-  const a2=analyze(b,o,Object.assign({},e2,{hp:{me:Math.max(1,Math.floor(left)),opp:oHp}}));
+  const hz=hazardOn(b,'Me',env0); if(hz.st&&!b.status)b.status=hz.st; const hzTxt=hz.notes.length?`／出たとき ${hz.notes.join('・')}`:'';
+  const left=bi.hp-hz.pct-worst; if(left<=0){out.push({type:'sw',v:-50,label:`${b.form}に交代`,why:`交代した直後に${hz.pct?'設置技と':''}『${wn}』で倒される可能性が高い${hzTxt}`});return;}
+  const e3=Object.assign({},e2,{hp:{me:Math.max(1,Math.floor(left)),opp:oHp}});if(hz.web){const rk=Object.assign({},(e2.ranks||{}).me||{});rk.S=Math.max(-6,(rk.S||0)-1);e3.ranks=Object.assign({},e2.ranks,{me:rk});}
+  const a2=analyze(b,o,e3);
   const v=a2.score*22+Math.max(0,left)*0.15-(worst>50?10:0)-8;
-  out.push({type:'sw',v,label:`${b.form}に交代`,why:`受けるダメージ最大${Math.round(worst)}%（『${wn}』）→ 交代後は${SYM[a2.score]}`});
+  out.push({type:'sw',v,label:`${b.form}に交代`,why:`受けるダメージ最大${Math.round(worst)}%（『${wn}』）${hzTxt}→ 交代後は${SYM[a2.score]}`});
  });
  if(meStop) out.forEach(x=>{if(x.type!=='sw'){x.v-=40;x.why+=`／${me.status}で動けないかもしれない`;}});
  out.sort((x,y)=>y.v-x.v);
@@ -451,6 +468,8 @@ function renderBattle(A,pool,mg){
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
   h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${megaBtns(o.j)}${setSel(o.sp,o.j)}</div>`;});
+ if(hzOn('Opp')){const lines=A.opps.filter(o=>!B.oppDown[o.j]&&!B.oppAct.includes(o.j)).map(o=>{const ob=buildBattler(Object.assign({sp:o.sp},oppSetForNav(o.sp,o.j)),'opp');const hz=hazardOn(ob,'Opp',env0);return hz.notes.length?`${esc(o.sp)}：${esc(hz.notes.join('・'))}`:'';}).filter(Boolean);
+  if(lines.length) h+=`<div class="adv ok"><small>相手が交代で出てきたときの削り（相手の場の設置技）<br>${lines.join('<br>')}</small></div>`;}
  h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物・状態異常をリセット</button>`;
  h+=`<div class="rkbox"><b>能力変化（場のポケモン）</b>${rankRow('rkMe','自分')}${rankRow('rkOpp','相手')}<div class="sub">つるぎのまい・いかく などで変わったら＋−で合わせてください。交代すると0に戻ります。</div></div>`;
  const fs=fieldSummary();
@@ -648,7 +667,8 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>📒対戦記録</b>：相手の先発も記録され、「分析」→「対戦記録」で先発率と、サイトの選出予想・先発予想がどれくらい当たっているか（外れたポケモン）が見られます。試合後に「選出」タブの「この試合を記録する」を押すと、相手の6匹・選出・メガ・見えた技/持ち物がこの端末にたまります。たまった記録は選出予想（選出率）と相手の型の並び順に使われ、「分析」→「対戦記録」で見られます。</li>
+ <li><b>設置技</b>：「場の状態」でステロ・まきびし（1〜3枚）・どくびし（1〜2枚）・ねばねばネットを、自分の場／相手の場それぞれに入れられます。交代先の計算に、出てきたときの削り（タイプ相性・浮いているか・あつぞこブーツ・マジックガードも考慮）が入ります。</li>
+<li><b>📒対戦記録</b>：相手の先発も記録され、「分析」→「対戦記録」で先発率と、サイトの選出予想・先発予想がどれくらい当たっているか（外れたポケモン）が見られます。試合後に「選出」タブの「この試合を記録する」を押すと、相手の6匹・選出・メガ・見えた技/持ち物がこの端末にたまります。たまった記録は選出予想（選出率）と相手の型の並び順に使われ、「分析」→「対戦記録」で見られます。</li>
 <li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
@@ -673,7 +693,7 @@ document.addEventListener('click',e=>{
  else if(a==='me'){state.meIdx=+i;state.c.hpMe=100;}
  else if(a==='set'){state.setIdx=i==='all'?'all':+i;}
  else if(a==='hp'){state.c[t.dataset.k]=+t.dataset.v;}
- else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
+ else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};HZ.forEach(k=>{delete state.c[k+'Me'];delete state.c[k+'Opp'];});state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
  else if(a==='pick'){const v=t.dataset.v;
   if(t.dataset.kind==='opp'){state.oppSp=v;state.setIdx=0;state.c.hpOpp=100;state.draft=null;}
   else if(t.dataset.kind==='team'){state.team.opp[+i]=v;if(state.team.oppMega)delete state.team.oppMega[+i];saveTeam();}
@@ -694,6 +714,7 @@ document.addEventListener('click',e=>{
  else if(a==='cdCancel'){state.draft=null;}
  else if(a==='cdDelete'){if(state.custom[state.mode])delete state.custom[state.mode][state.oppSp];saveCustom();state.draft=null;state.setIdx=0;teamCache={};}
  else if(a==='cdSave'){const d=state.draft;(state.custom[state.mode]=state.custom[state.mode]||{})[state.oppSp]={form:d.form,nature:d.nature,pts:d.pts,item:d.item,ab:d.ab||null,moves:d.moves.map(x=>x.trim()).filter(Boolean)};saveCustom();state.draft=null;state.setIdx=setsFor(state.oppSp).length-1;teamCache={};}
+ else if(a==='fldc'){const k=t.dataset.k;const m=+t.dataset.m;state.c[k]=((state.c[k]||0)+1)%(m+1);}
  else if(a==='fld'){const k=t.dataset.k;if(t.dataset.v!==undefined)state.c[k]=t.dataset.v;else state.c[k]=!state.c[k];teamCache={};}
  else if(a==='megaPick'){state.team.megaPick=+i;saveTeam();}
  else if(a==='bact'){const B=bState();const n=state.mode==='single'?1:2;const k=t.dataset.kind==='me'?'myAct':'oppAct';const v=+i;
