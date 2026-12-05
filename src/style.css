@@ -194,3 +194,9 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 
 .mgb button.ld{border-color:#2f6fde;color:#2f6fde}
 .mgb button.ld.on{background:#2f6fde;color:#fff;border-style:solid}
+
+.mvr{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:3px 0 4px 30px}
+.brow .mvr{margin-left:0}
+.mvc{display:inline-flex;align-items:center;gap:2px;font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;background:rgba(127,127,127,.15)}
+.mvc button{border:0;background:transparent;color:inherit;font-size:14px;padding:0 4px;line-height:1}
+.mvadd{font-size:12px;padding:3px 10px;border-radius:14px;border:1px dashed #888;background:transparent;color:inherit}

@@ -196,6 +196,12 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 
 .mgb button.ld{border-color:#2f6fde;color:#2f6fde}
 .mgb button.ld.on{background:#2f6fde;color:#fff;border-style:solid}
+
+.mvr{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:3px 0 4px 30px}
+.brow .mvr{margin-left:0}
+.mvc{display:inline-flex;align-items:center;gap:2px;font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;background:rgba(127,127,127,.15)}
+.mvc button{border:0;background:transparent;color:inherit;font-size:14px;padding:0 4px;line-height:1}
+.mvadd{font-size:12px;padding:3px 10px;border-radius:14px;border:1px dashed #888;background:transparent;color:inherit}
 </style></head>
 <body><header><h1><span>ポケチャン ダメ計＆対面ナビ</span><span class="mode"><button data-mode="single">シングル</button><button data-mode="double">ダブル</button></span></h1>
 <nav class="tabs"><button data-tab="match">対面</button><button data-tab="team">選出</button><button data-tab="cmp">分析</button><button data-tab="edit">編集</button><button data-tab="help">説明</button></nav></header>
@@ -1365,6 +1371,8 @@ const effTxt=e=>e===0?'<span class="e0">無効</span>':e>=4?'<span class="e4">×
 
 const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/\s/g,'');
 function pickList(kind,q,i){
+ if(kind==='mv'){const k=kata(q||'');if(!k)return '';const L=Object.keys(MOVES).filter(n=>kata(n).includes(k)).sort((a,b)=>(kata(a).startsWith(k)?0:1)-(kata(b).startsWith(k)?0:1)).slice(0,20);
+  const raw=String(q).trim();return L.map(n=>`<button class="pi" data-act="pick" data-kind="mv" data-i="${i}" data-v="${esc(n)}"><span>${esc(n)}</span>${MOVES[n].t?tb(MOVES[n].t):''}</button>`).join('')+(raw&&!L.length?`<button class="pi" data-act="pick" data-kind="mv" data-i="${i}" data-v="${esc(raw)}"><span>「${esc(raw)}」をそのまま記録</span> <small class="sub">（計算には使えません）</small></button>`:'');}
  const pool=oppPool();
  let list=(kind==='opp'||kind==='team')?Object.keys(FORMS):Object.keys(FORMS).filter(f=>!FORMS[f].mega);
  const k=kata(q||'');
@@ -1681,7 +1689,7 @@ function renderTeam(){
  h+=`<section class="card"><h2>相手のパーティー（見せ合いの6匹）</h2><div class="sub">名前を入れて登録（メガシンカ前の名前でOK）。メガシンカしたら「メガ」ボタンを押すと、メガ後の能力と型に切り替わります。最初に出てきた相手は「先発」を押すと記録に残ります（試合中ナビで最初に選んだ相手は自動で先発になります）。試合中に出てきたら「出た」にチェックすると予想に反映されます。</div>`;
  for(let j=0;j<6;j++){
   const sp=T.opp[j];
-  h+=`<div class="trow"><span class="no">${j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div>${sp&&!FORMS[sp]?'<div class="sub r">⚠ 未対応の名前です</div>':''}<label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label>${sp&&FORMS[sp]?`<div class="mgb"><button class="ld ${(T.oppLead||[]).includes(j)?'on':''}" data-act="oppLeadT" data-i="${j}">${(T.oppLead||[]).includes(j)?'✔ ':''}先発</button>${megaBtns(j).replace(/^<div class="mgb">|<\/div>$/g,'')}</div>`:''}</div>`;
+  h+=`<div class="trow"><span class="no">${j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div>${sp&&!FORMS[sp]?'<div class="sub r">⚠ 未対応の名前です</div>':''}<label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label>${sp&&FORMS[sp]?`<div class="mgb"><button class="ld ${(T.oppLead||[]).includes(j)?'on':''}" data-act="oppLeadT" data-i="${j}">${(T.oppLead||[]).includes(j)?'✔ ':''}先発</button>${megaBtns(j).replace(/^<div class="mgb">|<\/div>$/g,'')}</div>${mvRow(j)}`:''}</div>`;
  }
  h+=`<button class="btn sm" data-act="clearTeam">相手をクリア</button></section>`;
  const A=teamAnalysis();
@@ -1732,7 +1740,14 @@ function renderTeam(){
 function renderSaveLog(A){const T=state.team;const B=T.bt||{};const rv=Object.values(B.rev||{}).reduce((a,r)=>a+r.m.length+r.i.length,0);
  return `<section class="card"><h2>📒 この試合を記録する</h2><div class="sub">試合が終わったら押してください。相手の6匹・先発（ナビで最初に選んだ相手、または「先発」ボタン）・選出（「出た」やナビで選んだポケモン）・メガ・見えた技/持ち物（今 ${rv}件）を記録して、次から選出予想と型の並び順に使います。記録はこの端末の中だけに保存されます。</div><div class="chips"><button class="chip win" data-act="saveLog" data-v="win">勝ちで記録</button><button class="chip lose" data-act="saveLog" data-v="lose">負けで記録</button><button class="chip" data-act="saveLog" data-v="">勝敗なしで記録</button></div><div class="sub">記録すると相手の入力と試合中ナビはリセットされます。記録の確認は「分析」→「対戦記録」。</div></section>`;}
 // ---------- 試合中の行動ナビ ----------
-function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i])return s[k.i];}const c=s.find(x=>x.custom);if(c)return c;if(j!=null&&!(FORMS[sp]&&FORMS[sp].mega)){const nm0=s.find(x=>!(x.form&&FORMS[x.form]&&FORMS[x.form].mega));if(nm0)return nm0;const b0=s[0];if(b0&&b0.form&&FORMS[b0.form]&&FORMS[b0.form].mega)return Object.assign({},b0,{form:sp,label:'メガ前・'+b0.label});}return s[0];}
+function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i]){const x=s[k.i];if(!(FORMS[sp]&&FORMS[sp].mega)&&x.form&&FORMS[x.form]&&FORMS[x.form].mega)return Object.assign({},x,{form:sp,label:'メガ前・'+x.label});return x;}}const c=s.find(x=>x.custom);if(c)return c;if(j!=null&&!(FORMS[sp]&&FORMS[sp].mega)){const nm0=s.find(x=>!(x.form&&FORMS[x.form]&&FORMS[x.form].mega));if(nm0)return nm0;const b0=s[0];if(b0&&b0.form&&FORMS[b0.form]&&FORMS[b0.form].mega)return Object.assign({},b0,{form:sp,label:'メガ前・'+b0.label});}return s[0];}
+function revOf(j){const B=bState();B.rev=B.rev||{};return B.rev[j]=B.rev[j]||{m:[],i:[]};}
+function autoPickSet(j){const T=state.team;const sp=oppAt(j);const s=setsFor(sp);const B=bState();B.oppSet=B.oppSet||{};const cur=B.oppSet[j];if(cur&&cur.sp===sp&&!cur.auto)return;
+ const r=revOf(j);let bi=-1,bv=0;s.forEach((x,i)=>{const hit=(x.moves||[]).filter(m=>r.m.includes(m)).length+(r.i.includes(x.item)?2:0);const v=hit?hit+(!!(x.form&&FORMS[x.form]&&FORMS[x.form].mega)===!!(FORMS[sp]&&FORMS[sp].mega)?0.5:0):0;if(v>bv){bv=v;bi=i;}});
+ if(bi>=0)B.oppSet[j]={sp,i:bi,auto:1};else if(cur&&cur.auto)delete B.oppSet[j];}
+function oppMoves(set,j){if(j==null||!state.team||!state.team.bt)return set.moves;const r=((state.team.bt.rev||{})[j]||{}).m||[];const known=r.filter(m=>MOVES[m]);if(!known.length)return set.moves;return known.concat((set.moves||[]).filter(m=>!known.includes(m))).slice(0,Math.max(4,known.length));}
+function mvRow(j){const T=state.team;const r=((T.bt||{}).rev||{})[j]||{m:[],i:[]};const open=state.mvOpen===j;
+ return `<div class="mvr">${r.m.map((m,k)=>`<span class="mvc">${esc(m)}<button data-act="delMv" data-i="${j}" data-k="${k}" aria-label="消す">×</button></span>`).join('')}<button class="mvadd" data-act="mvOpen" data-i="${j}">${open?'閉じる':'＋見えた技'}</button>${open?`<div class="pick" style="flex-basis:100%"><input data-search="mv" data-i="${j}" placeholder="🔍 技の名前（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>`:''}</div>`;}
 function setSel(sp,j){const s=setsFor(sp);if(s.length<2)return '';const B=bState();const k=(B.oppSet||{})[j];const cur=k&&k.sp===sp?k.i:-1;
  const mv=[...new Set(s.flatMap(x=>x.moves||[]))].sort();const it=[...new Set(s.map(x=>x.item).filter(x=>x&&x!=='なし'))];
  const shown=oppSetForNav(sp,j);
@@ -1747,7 +1762,7 @@ function rankRow(side,label){const r=state.c[side];return `<div class="rkrow"><s
 function hpCtl(kind,idx,val,down){return `<div class="hpc">${[100,75,50,25,10].map(v=>`<button class="${!down&&val===v?'on':''}" data-act="bhp" data-kind="${kind}" data-i="${idx}" data-v="${v}">${v}</button>`).join('')}<button class="dn ${down?'on':''}" data-act="bdown" data-kind="${kind}" data-i="${idx}">ひんし</button></div>`;}
 function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed,meSt,oppSt,oppJ){
  // 行動の候補（攻撃・交代）を点数付けする
- const set=oppSetForNav(oppSp,oppJ); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
+ const set0=oppSetForNav(oppSp,oppJ); const set=Object.assign({},set0,{moves:oppMoves(set0,oppJ)}); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
  const me=useItem(buildBattler(meM,'me',useMega),meUsed);
  o.status=oppSt||''; me.status=meSt||'';
  const env=Object.assign({},env0,{hp:{me:myHp,opp:oHp}});
@@ -1805,7 +1820,7 @@ function renderBattle(A,pool,mg){
   h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${megaBtns(o.j)}${setSel(o.sp,o.j)}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${megaBtns(o.j)}${setSel(o.sp,o.j)}${mvRow(o.j)}</div>`;});
  if(hzOn('Opp')){const lines=A.opps.filter(o=>!B.oppDown[o.j]&&!B.oppAct.includes(o.j)).map(o=>{const ob=buildBattler(Object.assign({sp:o.sp},oppSetForNav(o.sp,o.j)),'opp');const hz=hazardOn(ob,'Opp',env0);return hz.notes.length?`${esc(o.sp)}：${esc(hz.notes.join('・'))}`:'';}).filter(Boolean);
   if(lines.length) h+=`<div class="adv ok"><small>相手が交代で出てきたときの削り（相手の場の設置技）<br>${lines.join('<br>')}</small></div>`;}
  h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物・状態異常をリセット</button>`;
@@ -1858,7 +1873,7 @@ function renderLogs(){const mode=state.mode;const G=state.logs.map((g,k)=>({g,k}
  h+=renderAccuracy(G.map(x=>x.g));
  const S=logStats(mode);const rows=Object.entries(S).sort((a,b)=>b[1].shown-a[1].shown||b[1].picked-a[1].picked);
  const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>`${esc(k)}${v>1?'×'+v:''}`).join('・');
- h+=`<section class="card"><h2>よく当たる相手</h2><div class="tw"><table class="cmp sm"><tr><th>ポケモン</th><th>見た</th><th>選出率</th><th>先発率</th><th>見えた技・持ち物・メガ</th></tr>`;
+ h+=`<section class="card"><h2>よく当たる相手</h2><div class="tw"><table class="cmp sm"><tr><th>ポケモン</th><th>見た</th><th>選出率</th><th>先発率</th><th>よく使われた技・持ち物・メガ</th></tr>`;
  rows.slice(0,40).forEach(([sp,o])=>{const ex=[top(o.i,3),top(o.m,6),top(o.mega,2)].filter(Boolean).join('／');h+=`<tr><td class="nm">${esc(sp)}</td><td>${o.shown}</td><td>${Math.round(o.picked/o.shown*100)}%</td><td>${Math.round(o.lead/o.shown*100)}%</td><td style="text-align:left">${ex||'<span class="sub">—</span>'}</td></tr>`;});
  h+=`</table></div><div class="sub">選出率は「見せ合いで見た回数」のうち実際に出てきた割合です。見えた技・持ち物が多い型は、型の一覧で先頭（📒マーク）に並びます。</div></section>`;
  h+=`<section class="card"><h2>最近の試合</h2>`;
@@ -2005,7 +2020,8 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>設置技</b>：「場の状態」でステロ・まきびし（1〜3枚）・どくびし（1〜2枚）・ねばねばネットを、自分の場／相手の場それぞれに入れられます。交代先の計算に、出てきたときの削り（タイプ相性・浮いているか・あつぞこブーツ・マジックガードも考慮）が入ります。</li>
+ <li><b>見えた技の記録</b>：「選出」タブの相手の欄や試合中ナビの「＋見えた技」から、相手が使った技を何個でも記録できます（4つ全部じゃなくてOK）。記録した技は、その試合の計算（相手の攻撃）に入り、合う型に自動で切り替わります。試合を記録すると「分析」→「対戦記録」でよく採用されている技として集計されます。</li>
+<li><b>設置技</b>：「場の状態」でステロ・まきびし（1〜3枚）・どくびし（1〜2枚）・ねばねばネットを、自分の場／相手の場それぞれに入れられます。交代先の計算に、出てきたときの削り（タイプ相性・浮いているか・あつぞこブーツ・マジックガードも考慮）が入ります。</li>
 <li><b>📒対戦記録</b>：相手の先発も記録され、「分析」→「対戦記録」で先発率と、サイトの選出予想・先発予想がどれくらい当たっているか（外れたポケモン）が見られます。試合後に「選出」タブの「この試合を記録する」を押すと、相手の6匹・選出・メガ・見えた技/持ち物がこの端末にたまります。たまった記録は選出予想（選出率）と相手の型の並び順に使われ、「分析」→「対戦記録」で見られます。</li>
 <li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
@@ -2034,7 +2050,8 @@ document.addEventListener('click',e=>{
  else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};HZ.forEach(k=>{delete state.c[k+'Me'];delete state.c[k+'Opp'];});state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
  else if(a==='pick'){const v=t.dataset.v;
   if(t.dataset.kind==='opp'){state.oppSp=v;state.setIdx=0;state.c.hpOpp=100;state.draft=null;}
-  else if(t.dataset.kind==='team'){state.team.opp[+i]=v;if(state.team.oppMega)delete state.team.oppMega[+i];saveTeam();}
+  else if(t.dataset.kind==='mv'){const j=+i;const r=revOf(j);if(v&&!r.m.includes(v)){r.m.push(v);autoPickSet(j);}const s=setsFor(oppAt(j));const hit=s.filter(x=>(x.moves||[]).includes(v)).map(x=>x.label);alertMsg(`${state.team.opp[j]}の技に「${v}」を記録${hit.length?'（合う型：'+hit.join('・')+'）':''}`);saveTeam();}
+  else if(t.dataset.kind==='team'){state.team.opp[+i]=v;if(state.team.oppMega)delete state.team.oppMega[+i];if(state.team.bt&&state.team.bt.rev)delete state.team.bt.rev[+i];saveTeam();}
   else{const P=state.parties[state.editParty];const k=+i;while(P.mons.length<=k)P.mons.push(null);
    if(!P.mons[k])P.mons[k]={sp:'',nature:'まじめ',ability:'',item:'なし',pts:{H:0,A:0,B:0,C:0,D:0,S:0},moves:['','','','']};
    P.mons[k].sp=v;if(v)P.mons[k].ability=FORMS[v].ab;saveParties();cmpCache={};}}
@@ -2075,6 +2092,8 @@ document.addEventListener('click',e=>{
   state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();alertMsg(`記録しました（${state.logs.filter(g=>g.mode===state.mode).length}戦目）`);}
  else if(a==='delLog'){const k=+i;if(state.logs[k]){state.logs.splice(k,1);saveLogs();alertMsg('記録を1件消しました');}}
  else if(a==='impLog'){const ta=document.querySelector('[data-login]');try{const arr=JSON.parse(ta.value);if(!Array.isArray(arr))throw 0;const have=new Set(state.logs.map(g=>g.t));let n=0;arr.forEach(g=>{if(g&&g.t&&Array.isArray(g.opp)&&!have.has(g.t)){state.logs.push(g);n++;}});state.logs.sort((a,b)=>a.t-b.t);saveLogs();alertMsg(`${n}件読み込みました`);}catch(e){alertMsg('読み込めませんでした（コードを確認してください）');}}
+ else if(a==='mvOpen'){state.mvOpen=state.mvOpen===+i?null:+i;render();setTimeout(()=>{const x=document.querySelector('input[data-search="mv"]');if(x)x.focus();},0);return;}
+ else if(a==='delMv'){const j=+i;const r=revOf(j);r.m.splice(+t.dataset.k,1);autoPickSet(j);saveTeam();}
  else if(a==='oppLeadT'){const T=state.team;const n=state.mode==='single'?1:2;T.oppLead=T.oppLead||[];const j=+i;if(T.oppLead.includes(j))T.oppLead=T.oppLead.filter(x=>x!==j);else{T.oppLead.push(j);if(T.oppLead.length>n)T.oppLead.shift();}T.leadDone=1;saveTeam();}
  else if(a==='oppMega'){const T=state.team;T.oppMega=T.oppMega||{};const j=+i;T.oppMega[j]=T.oppMega[j]===t.dataset.v?'':t.dataset.v;saveTeam();alertMsg(T.oppMega[j]?`${T.opp[j]} → ${T.oppMega[j]} に切り替えました`:`${T.opp[j]} に戻しました`);}
  else if(a==='clearTeam'){state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};saveTeam();}
