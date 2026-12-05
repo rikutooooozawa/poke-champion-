@@ -191,3 +191,6 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 
 .chip.win{border-color:#2a9d5c;color:#2a9d5c;font-weight:700}
 .chip.lose{border-color:#d64545;color:#d64545;font-weight:700}
+
+.mgb button.ld{border-color:#2f6fde;color:#2f6fde}
+.mgb button.ld.on{background:#2f6fde;color:#fff;border-style:solid}
