@@ -9,6 +9,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TCOL={'ノーマル':'#9fa19f','ほのお':'#e62829','みず':'#2980ef','でんき':'#fac000','くさ':'#3fa129','こおり':'#3dcef3','かくとう':'#ff8000','どく':'#9141cb','じめん':'#915121','ひこう':'#81b9ef','エスパー':'#ef4179','むし':'#91a119','いわ':'#afa981','ゴースト':'#704170','ドラゴン':'#5060e1','あく':'#624d4e','はがね':'#60a1b8','フェアリー':'#ef70ef'};
 const tb=t=>`<span class="tb" style="background:${TCOL[t]}">${t}</span>`;
+function monIcon(sp){const f=FORMS[sp];if(!f)return '';const t=f.t;const c1=TCOL[t[0]]||'#999',c2=TCOL[t[1]||t[0]]||c1;const base=String(sp).replace(/^メガ/,'');const ch=base.charAt(0);return `<span class="mi${f.mega?' mg':''}" style="background:linear-gradient(135deg,${c1} 50%,${c2} 50%)" title="${esc(sp)}（${t.join('・')}）">${esc(ch)}</span>`;}
+const nm=sp=>`${monIcon(sp)}${esc(sp)}`;
 function envFrom(c,mode){return {mode,weatherSel:c.weatherSel,terrainSel:c.terrainSel,crit:c.crit,burn:{me:c.burnMe,opp:c.burnOpp},walls:{me:{ref:c.refMe,light:c.lightMe,veil:c.veilMe},opp:{ref:c.refOpp,light:c.lightOpp,veil:c.veilOpp}},tailwind:{me:c.twMe,opp:c.twOpp},tr:c.tr,hh:{me:mode==='double'&&c.hhMe,opp:mode==='double'&&c.hhOpp},balloon:{me:!c.popMe,opp:!c.popOpp},disguise:c.disguise,glaive:{me:c.glaiveMe,opp:c.glaiveOpp},hits:c.hits,fainted:c.fainted,ranks:{me:c.rkMe,opp:c.rkOpp},hp:{me:c.hpMe,opp:c.hpOpp}};}
 function defaultEnv(mode){return envFrom({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100},mode);}
 const oppPool=()=>OPP[state.mode];
@@ -33,7 +35,7 @@ function pickList(kind,q,i){
  else list=list.filter(n=>kata(n).includes(k)).sort((a,b)=>(kata(a).startsWith(k)?0:1)-(kata(b).startsWith(k)?0:1)||(pool[a]?0:1)-(pool[b]?0:1));
  if(!list.length) return `<div class="pe">${k?'見つかりません':''}</div>`;
  const more=list.length>40; list=list.slice(0,40);
- return list.map(n=>{const f=FORMS[n];return `<button class="pi" data-act="pick" data-kind="${kind}" ${i!=null?`data-i="${i}"`:''} data-v="${esc(n)}"><span>${esc(n)}</span>${f.t.map(tb).join('')}${kind!=='ed'&&pool[n]?' <span class="tag">型あり</span>':''}</button>`;}).join('')+(kind==='team'?`<button class="pi" data-act="pick" data-kind="team" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(kind==='ed'?`<button class="pi" data-act="pick" data-kind="ed" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(more?'<div class="pe">もっと文字を入れると絞り込めます</div>':'');
+ return list.map(n=>{const f=FORMS[n];return `<button class="pi" data-act="pick" data-kind="${kind}" ${i!=null?`data-i="${i}"`:''} data-v="${esc(n)}"><span>${nm(n)}</span>${f.t.map(tb).join('')}${kind!=='ed'&&pool[n]?' <span class="tag">型あり</span>':''}</button>`;}).join('')+(kind==='team'?`<button class="pi" data-act="pick" data-kind="team" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(kind==='ed'?`<button class="pi" data-act="pick" data-kind="ed" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(more?'<div class="pe">もっと文字を入れると絞り込めます</div>':'');
 }
 function saveView(){try{localStorage.setItem('pchamp_view',JSON.stringify({tab:state.tab,mode:state.mode,party:state.party,meIdx:state.meIdx,oppSp:state.oppSp,ana:state.ana}));}catch(e){}}
 function loadView(){try{const v=JSON.parse(localStorage.getItem('pchamp_view')||'null');if(v){['tab','mode','ana'].forEach(k=>{if(typeof v[k]==='string')state[k]=v[k];});if(v.party>=0&&v.party<3)state.party=v.party;if(v.meIdx>=0&&v.meIdx<6)state.meIdx=v.meIdx;if(v.oppSp&&FORMS[v.oppSp])state.oppSp=v.oppSp;}}catch(e){}}
@@ -87,15 +89,15 @@ function renderMatch(){
  if(state.meIdx<0){return `<section class="card"><h2>自分のポケモン ${psel}</h2><p>このパーティーにはまだポケモンがいません。「編集」タブで登録してください。</p></section>`;}
  const me=meBattler(state.party,state.meIdx); const c=state.c;
  const meMon=mons[state.meIdx]; const hasStone=STONES[meMon.item]&&STONES[meMon.item][0].includes(meMon.sp);
- h+=`<section class="card"><h2 class="hrow">自分のポケモン ${psel}</h2><div class="chips">${mons.map((m,i)=>validMon(m)?`<button class="chip ${i===state.meIdx?'on':''}" data-act="me" data-i="${i}">${esc(m.sp)}</button>`:'').join('')}</div>
- <div class="mon"><div class="mn">${esc(me.form)} ${me.types.map(tb).join('')}</div>
+ h+=`<section class="card"><h2 class="hrow">自分のポケモン ${psel}</h2><div class="chips">${mons.map((m,i)=>validMon(m)?`<button class="chip ${i===state.meIdx?'on':''}" data-act="me" data-i="${i}">${nm(m.sp)}</button>`:'').join('')}</div>
+ <div class="mon"><div class="mn">${nm(me.form)} ${me.types.map(tb).join('')}</div>
  <div class="sub">${esc(me.nature)}／${esc(me.ability)}／${esc(meMon.item)}<br><b>${statLine(me.stats)}</b>（${ptsLine(meMon.pts)}）</div>
  ${hasStone?`<label class="tg"><input type="checkbox" data-mega="1" ${megaOn(state.party,state.meIdx)?'checked':''}> メガシンカする（1試合1体まで）</label>`:''}
  ${hpSlider('hpMe','自分の残りHP',c.hpMe,me)}</div></section>`;
  // 相手
 const teamOpp=(state.team&&state.team.opp||[]).filter(s=>s&&FORMS[s]);
  h+=`<section class="card"><h2>相手のポケモン <small>（${state.mode==='single'?'シングル':'ダブル'}でよく見る型）</small></h2>
- ${teamOpp.length?`<div class="sub">登録した相手のパーティー</div><div class="chips">${teamOpp.map(s=>`<button class="chip ${s===state.oppSp?'on':''}" data-act="pick" data-kind="opp" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}<div class="pick"><div class="cur">選択中：<b>${esc(state.oppSp)}</b>${pool[state.oppSp]?' <span class="tag">型あり</span>':''}</div><input class="big" data-search="opp" placeholder="🔍 名前を入力して探す（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>
+ ${teamOpp.length?`<div class="sub">登録した相手のパーティー</div><div class="chips">${teamOpp.map(s=>`<button class="chip ${s===state.oppSp?'on':''}" data-act="pick" data-kind="opp" data-v="${esc(s)}">${nm(s)}</button>`).join('')}</div>`:''}<div class="pick"><div class="cur">選択中：<b>${nm(state.oppSp)}</b>${pool[state.oppSp]?' <span class="tag">型あり</span>':''}</div><input class="big" data-search="opp" placeholder="🔍 名前を入力して探す（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>
  <div class="chips">${sets.map((s,i)=>`<button class="chip ${state.setIdx===i?'on':''}" data-act="set" data-i="${i}">${esc(s.label)}</button>`).join('')}${sets.length>1?`<button class="chip ${state.setIdx==='all'?'on':''}" data-act="set" data-i="all">全部の型</button>`:''}<button class="chip add" data-act="cdOpen">✎ 型を自分で作る</button></div>${renderCustomEditor()}`;
  const showSets=state.setIdx==='all'?sets.map((s,i)=>[i,s]):[[state.setIdx,sets[state.setIdx]]];
  const opps=showSets.map(([i,s])=>({i,s,b:oppBattler(state.oppSp,s)}));
@@ -301,10 +303,12 @@ function monName(pi,i,mega){const m=state.parties[pi].mons[i];return mega&&hasSt
 function renderTeam(){
  const T=state.team; const N=pickN();
  let h=`<section class="card"><h2>パーティー</h2>${partyChips(state.party,'party')}<div class="sub">${state.mode==='single'?'シングル：6匹から3匹':'ダブル：6匹から4匹'}を選ぶ前提で考えます（上のボタンで切替）。</div>${judgeBar()}</section>`;
+ {const nOpp=T.opp.filter(s=>s&&FORMS[s]).length;const nMine=(T.mine||[]).filter(Boolean).length;const st=[nOpp>0,nMine>=N,!!(T.bt&&(T.bt.myAct||[]).length&&(T.bt.oppAct||[]).length)];
+  h+=`<div class="steps">${['①相手を入力','②出した'+N+'匹','③場の'+(state.mode==='single'?'1':'2')+'匹'].map((x,k)=>`<span class="${st[k]?'done':(k===st.indexOf(false)?'now':'')}">${st[k]?'✔ ':''}${x}</span>`).join('')}</div>`;}
  h+=`<section class="card"><h2>相手のパーティー（見せ合いの6匹）</h2><div class="sub">名前を入れて登録。試合中に出てきたら「出た」にチェックすると予想に反映されます。</div>`;
  for(let j=0;j<6;j++){
   const sp=T.opp[j];
-  h+=`<div class="trow"><span class="no">${j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div><label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label></div>`;
+  h+=`<div class="trow"><span class="no">${sp&&FORMS[sp]?monIcon(sp):j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div>${sp&&!FORMS[sp]?'<div class="sub r">⚠ 未対応の名前です</div>':''}<label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label></div>`;
  }
  h+=`<button class="btn sm" data-act="clearTeam">相手をクリア</button></section>`;
  const A=teamAnalysis();
@@ -313,21 +317,21 @@ function renderTeam(){
  // 相手の選出予想
  h+=`<section class="card hl"><h2>相手の選出予想（${A.pred.length}匹）</h2>`;
  A.oppRank.forEach((o,r)=>{const inP=r<A.pred.length;
-  h+=`<div class="adv ${inP?'warn':''}">${inP?'<b>◆ 出てきそう</b>':'<span class="sub">控えかも</span>'}　${esc(o.sp)}${T.seen[o.j]?' <span class="tag">出た</span>':''}<br><small>あなたのパーティーのうち ${o.beat}匹に有利</small></div>`;});
+  h+=`<div class="adv ${inP?'warn':''}">${inP?'<b>◆ 出てきそう</b>':'<span class="sub">控えかも</span>'}　${nm(o.sp)}${T.seen[o.j]?' <span class="tag">出た</span>':''}<br><small>あなたのパーティーのうち ${o.beat}匹に有利</small></div>`;});
  h+=`<div class="sub">「あなたのパーティーに強いポケモンほど選ばれやすい」として予想しています。</div></section>`;
  // おすすめ選出
  const top=A.top;
  if(top){
-  h+=`<section class="card hl"><h2>おすすめ選出</h2><div class="chips">${top.c.map(i=>`<span class="chip on">${A.lead.includes(i)?'先発 ':''}${esc(monName(pi,i,i===top.mg))}</span>`).join('')}</div>`;
+  h+=`<section class="card hl"><h2>おすすめ選出</h2><div class="chips">${top.c.map(i=>`<span class="chip on">${A.lead.includes(i)?'先発 ':''}${nm(monName(pi,i,i===top.mg))}</span>`).join('')}</div>`;
   if(top.mg>=0) h+=`<div class="adv ok">メガシンカは <b>${esc(A.mons[top.mg].sp)}</b> がおすすめ</div>`;
   h+=`<div class="adv ok">先発：<b>${A.lead.map(i=>esc(monName(pi,i,i===top.mg))).join('・')}</b></div>`;
   h+=`<h3>予想される相手への担当</h3>`;
-  A.pred.forEach(o=>{const a=top.assign[o.j];h+=`<div class="adv ${a.s>=2?'ok':a.s===1?'warn':'bad'}">${esc(o.sp)} → <b>${esc(monName(pi,a.i,a.i===top.mg))}</b> ${SYM[a.s]}</div>`;});
+  A.pred.forEach(o=>{const a=top.assign[o.j];h+=`<div class="adv ${a.s>=2?'ok':a.s===1?'warn':'bad'}">${nm(o.sp)} → <b>${nm(monName(pi,a.i,a.i===top.mg))}</b> ${SYM[a.s]}</div>`;});
   if(A.alt) h+=`<div class="sub">別の候補：${A.alt.c.map(i=>esc(monName(pi,i,i===A.alt.mg))).join('・')}</div>`;
   h+=`</section>`;
  }
  // 自分の選出登録 → 対面ごとの出すべきポケモン
- h+=`<section class="card"><h2>自分の選出を登録</h2><div class="sub">実際に選んだポケモンにチェック（チェックすると、それを入れた選出で再計算します）。</div><div class="chips">${A.myIdx.map(i=>`<label class="chip ${T.mine[i]?'on':''}"><input type="checkbox" data-mine="${i}" ${T.mine[i]?'checked':''} style="display:none">${esc(A.mons[i].sp)}</label>`).join('')}</div>`;
+ h+=`<section class="card"><h2>自分の選出を登録</h2><div class="sub">実際に選んだポケモンにチェック（チェックすると、それを入れた選出で再計算します）。</div><div class="chips">${A.myIdx.map(i=>`<label class="chip ${T.mine[i]?'on':''}"><input type="checkbox" data-mine="${i}" ${T.mine[i]?'checked':''} style="display:none">${nm(A.mons[i].sp)}</label>`).join('')}</div>`;
  const chosen=A.myIdx.filter(i=>T.mine[i]); const full=chosen.length===A.N; const pool=full?chosen:(top?top.c:A.myIdx);
  if(!full) h+=`<div class="adv warn">実際に出した${A.N}匹をタップして選んでください（今 ${chosen.length}/${A.N}匹）。${A.N}匹そろうと、その${A.N}匹だけで試合中の行動を出します。${chosen.length?'足りない分はおすすめで補って表示しています。':''}</div>`;
  const stoneIn=pool.filter(i=>hasStoneMon(A.mons[i]));
@@ -339,11 +343,11 @@ function renderTeam(){
  A.opps.forEach(o=>{
   const arr=pool.map(i=>({i,e:A.best(i,o.j,i===mg)})).sort((x,y)=>(y.e.mine-x.e.mine)||(x.e.theirs-y.e.theirs));
   const b=arr[0]; const bad=arr.filter(x=>x.e.theirs>=2).map(x=>monName(pi,x.i,x.i===mg));
-  h+=`<div class="adv ${b.e.mine>=2?'ok':b.e.mine===1?'warn':'bad'}" data-act="goMatch" data-p="${pi}" data-m="${b.i}" data-sp="${esc(o.sp)}">${esc(o.sp)} → <b>${esc(monName(pi,b.i,b.i===mg))}</b> ${SYM[b.e.mine]}${bad.length?`<br><small>出すと危ない：${bad.map(esc).join('・')}</small>`:''}</div>`;});
+  h+=`<div class="adv ${b.e.mine>=2?'ok':b.e.mine===1?'warn':'bad'}" data-act="goMatch" data-p="${pi}" data-m="${b.i}" data-sp="${esc(o.sp)}">${nm(o.sp)} → <b>${nm(monName(pi,b.i,b.i===mg))}</b> ${SYM[b.e.mine]}${bad.length?`<br><small>出すと危ない：${bad.map(esc).join('・')}</small>`:''}</div>`;});
  h+=`<div class="sub">タップすると対面の詳しい計算に移動します。</div></section>`;
  // 相性表
  h+=`<section class="card"><h2>相性表（自分目線）</h2><div class="tw"><table class="cmp sm"><tr><th>相手</th>${A.myIdx.map(i=>`<th>${esc(A.mons[i].sp)}</th>`).join('')}</tr>`;
- A.opps.forEach(o=>{h+=`<tr><td class="nm">${esc(o.sp)}</td>${A.myIdx.map(i=>{const s=A.best(i,o.j,hasStoneMon(A.mons[i])).mine;return `<td class="s${s}" data-act="goMatch" data-p="${pi}" data-m="${i}" data-sp="${esc(o.sp)}">${SYM[s]}</td>`;}).join('')}</tr>`;});
+ A.opps.forEach(o=>{h+=`<tr><td class="nm">${nm(o.sp)}</td>${A.myIdx.map(i=>{const s=A.best(i,o.j,hasStoneMon(A.mons[i])).mine;return `<td class="s${s}" data-act="goMatch" data-p="${pi}" data-m="${i}" data-sp="${esc(o.sp)}">${SYM[s]}</td>`;}).join('')}</tr>`;});
  h+=`</table></div><div class="sub">メガストーン持ちはメガシンカ後で表示。判定は「${JUDGE[state.judge]}」です。</div></section>`;
  return h;
 }
@@ -351,7 +355,11 @@ function renderTeam(){
 
 
 // ---------- 試合中の行動ナビ ----------
-function oppSetForNav(sp){const s=setsFor(sp);const c=s.find(x=>x.custom);return c||s[0];}
+function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i])return s[k.i];}const c=s.find(x=>x.custom);return c||s[0];}
+function setSel(sp,j){const s=setsFor(sp);if(s.length<2)return '';const B=bState();const k=(B.oppSet||{})[j];const cur=k&&k.sp===sp?k.i:-1;
+ const mv=[...new Set(s.flatMap(x=>x.moves||[]))].sort();const it=[...new Set(s.map(x=>x.item).filter(x=>x&&x!=='なし'))];
+ const shown=oppSetForNav(sp,j);
+ return `<div class="ssel"><select data-bset="${j}" data-sp="${esc(sp)}"><option value="">${cur<0?'型：自動（'+esc(shown.label)+'）':'型を自動に戻す'}</option><optgroup label="型を直接えらぶ">${s.map((x,i)=>`<option value="s:${i}" ${cur===i?'selected':''}>${esc(x.label)}（${esc(x.item||'')}）</option>`).join('')}</optgroup><optgroup label="見えた持ち物から">${it.map(x=>`<option value="i:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup><optgroup label="見えた技から">${mv.map(x=>`<option value="m:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup></select>${cur>=0?`<small class="g">計算中：${esc(shown.label)}</small>`:''}</div>`;}
 function bState(){const T=state.team;if(!T.bt)T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[]};return T.bt;}
 const CONSUME=it=>it&&(it==='きあいのタスキ'||it==='ふうせん'||it.endsWith('のみ')||['じゃくてんほけん','しろいハーブ','メンタルハーブ','ビビリだま','ものまねハーブ','レッドカード','グラスシード','サイコシード','ノーマルジュエル'].includes(it));
 function useItem(b,used){if(used&&b.item&&b.item!=='なし'){b.item='なし';b.usedItem=true;}return b;}
@@ -360,9 +368,9 @@ function statSel(kind,idx,val){return `<select class="stsel ${val?'on':''}" data
 function itemBtn(kind,idx,item,used){if(!CONSUME(item))return '';return `<button class="ib ${used?'on':''}" data-act="bitem" data-kind="${kind}" data-i="${idx}">${used?'✔ ':''}${esc(item.replace('きあいのタスキ','タスキ'))}${used?'使用済み':'を使った'}</button>`;}
 function rankRow(side,label){const r=state.c[side];return `<div class="rkrow"><span class="fl">${label}</span>${['A','C','B','D','S'].map(k=>`<span class="rkc"><small>${{A:'攻',C:'特攻',B:'防',D:'特防',S:'素早'}[k]}</small><button data-act="brk" data-side="${side}" data-k="${k}" data-d="-1">−</button><b class="${r[k]>0?'g':r[k]<0?'r':''}">${r[k]>0?'+':''}${r[k]||0}</b><button data-act="brk" data-side="${side}" data-k="${k}" data-d="1">＋</button></span>`).join('')}</div>`;}
 function hpCtl(kind,idx,val,down){return `<div class="hpc">${[100,75,50,25,10].map(v=>`<button class="${!down&&val===v?'on':''}" data-act="bhp" data-kind="${kind}" data-i="${idx}" data-v="${v}">${v}</button>`).join('')}<button class="dn ${down?'on':''}" data-act="bdown" data-kind="${kind}" data-i="${idx}">ひんし</button></div>`;}
-function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed,meSt,oppSt){
+function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed,meSt,oppSt,oppJ){
  // 行動の候補（攻撃・交代）を点数付けする
- const set=oppSetForNav(oppSp); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
+ const set=oppSetForNav(oppSp,oppJ); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
  const me=useItem(buildBattler(meM,'me',useMega),meUsed);
  o.status=oppSt||''; me.status=meSt||'';
  const env=Object.assign({},env0,{hp:{me:myHp,opp:oHp}});
@@ -415,10 +423,10 @@ function renderBattle(A,pool,mg){
  let h=`<section class="card hl"><h2>試合中の行動ナビ</h2><div class="sub">場に出ているポケモンをタップして選び、HPが減ったらボタンで合わせてください。選んだ${N}匹の中から、今一番いい行動を出します。</div>`;
  h+=`<h3>自分（場に出ているのを${nAct}匹タップ）</h3>`;
  pool.forEach(i=>{const down=!!B.myDown[i];const on=B.myAct.includes(i);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${nm(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp).item,(B.oppUsed||{})[o.j])}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${nm(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${setSel(o.sp,o.j)}</div>`;});
  h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物・状態異常をリセット</button>`;
  h+=`<div class="rkbox"><b>能力変化（場のポケモン）</b>${rankRow('rkMe','自分')}${rankRow('rkOpp','相手')}<div class="sub">つるぎのまい・いかく などで変わったら＋−で合わせてください。交代すると0に戻ります。</div></div>`;
  const fs=fieldSummary();
@@ -427,7 +435,7 @@ function renderBattle(A,pool,mg){
  h+=`<h3>おすすめの行動</h3>`;
  B.myAct.forEach(mi=>{
   const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg,used:!!(B.myUsed||{})[i],st:(B.myStat||{})[i]||''}));
-  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj],(B.myStat||{})[mi]||'',(B.oppStat||{})[oj]||'')};});
+  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj],(B.myStat||{})[mi]||'',(B.oppStat||{})[oj]||'',oj)};});
   if(nAct===1){const R=per[0].R;
    h+=`<div class="sub">${esc(monName(pi,mi,mi===mg))} vs ${esc(per[0].sp)}（相手は「${esc(R.set.label)}」で計算）・すばやさ ${R.a.sMe} 対 ${R.a.sOp}</div>`;
    (R.stNote||[]).forEach(n=>{h+=`<div class="adv spd">⚠ ${esc(n)}</div>`;});
@@ -587,7 +595,7 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>試合中の行動ナビ</b>：HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
+ <li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
  <li><b>共有</b>：編集画面の「パーティーを友達と共有」で、パーティーをコードにして送ったり、もらったコードを読み込んだりできます。</li>
@@ -642,7 +650,7 @@ document.addEventListener('click',e=>{
  else if(a==='bitem'){const B=bState();const k=t.dataset.kind==='me'?'myUsed':'oppUsed';B[k]=B[k]||{};B[k][+i]=!B[k][+i];saveTeam();}
  else if(a==='brk'){const s=t.dataset.side,k=t.dataset.k;state.c[s]=Object.assign({},state.c[s]);state.c[s][k]=Math.max(-6,Math.min(6,(state.c[s][k]||0)+(+t.dataset.d)));}
  else if(a==='bdown'){const B=bState();const d=t.dataset.kind==='me'?'myDown':'oppDown';B[d][+i]=!B[d][+i];saveTeam();}
- else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{},myStat:{},oppStat:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
+ else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{},myStat:{},oppStat:{},oppSet:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
  else if(a==='ana'){state.ana=t.dataset.v;}
  else if(a==='judge'){state.judge=t.dataset.v;try{localStorage.setItem('pchamp_judge',state.judge);}catch(e){}}
  else if(a==='clearTeam'){state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};saveTeam();}
@@ -656,6 +664,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;if(e.target.dataset&&e.target.dataset.fopen)state.fieldOpen=e.target.open;},true);
 function onInput(e){
  const t=e.target;
+ if(t.dataset.bset!=null&&e.type==='change'){const B=bState();B.oppSet=B.oppSet||{};const j=+t.dataset.bset;const sp=t.dataset.sp;const s=setsFor(sp);const v=t.value;
+  if(!v){delete B.oppSet[j];}
+  else if(v.startsWith('s:')){B.oppSet[j]={sp,i:+v.slice(2)};}
+  else{const isI=v.startsWith('i:');const x=v.slice(2);const hit=s.map((z,i)=>i).filter(i=>isI?s[i].item===x:(s[i].moves||[]).includes(x));
+   if(hit.length){B.oppSet[j]={sp,i:hit[0]};alertMsg(`「${x}」に合う型：${hit.map(i=>s[i].label).join('・')}${hit.length>1?'（1つ目で計算）':''}`);}else alertMsg(`「${x}」を持つ型はありません`);}
+  saveTeam();render();return;}
  if(t.dataset.bst&&e.type==='change'){const B=bState();const k=t.dataset.bst==='me'?'myStat':'oppStat';B[k]=B[k]||{};B[k][+t.dataset.i]=t.value;saveTeam();render();return;}
  if(t.dataset.seen!=null&&e.type==='change'){state.team.seen[+t.dataset.seen]=t.checked?1:0;saveTeam();render();return;}
  if(t.dataset.mine!=null&&e.type==='change'){const N=pickN();const cnt=state.team.mine.filter(Boolean).length;if(t.checked&&cnt>=N){t.checked=false;alertMsg(`選べるのは${N}匹までです。先にほかのチェックを外してください`);return;}state.team.mine[+t.dataset.mine]=t.checked?1:0;saveTeam();render();return;}
