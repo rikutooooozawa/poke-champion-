@@ -1677,7 +1677,9 @@ function teamAnalysis(){
  const oppRank=opps.map(o=>{let sc=0,beat=0;myIdx.forEach(i=>{const e=ev[i][o.j];const th=Math.min(e.n.theirs,e.m?e.m.theirs:9);const mine=Math.max(e.n.mine,e.m?e.m.mine:-1);sc+=th-mine*0.5;if(th>=2)beat++;});const L=logStats(state.mode)[baseOf(o.sp)];const rate=L&&L.shown>=2?L.picked/L.shown:null;if(rate!=null)sc+=(rate-0.5)*4;const lrate=L&&L.shown>=2?L.lead/L.shown:null;return {...o,sc:sc+(T.seen[o.j]?100:0),beat,rate,lrate,lshown:L?L.shown:0};}).sort((a,b)=>b.sc-a.sc);
  const pred=oppRank.slice(0,Math.min(N,opps.length));
  const leadNo=state.mode==='single'?1:2;
- const oppLeadPred=pred.slice().sort((a,b)=>((b.lrate!=null?b.lrate:-1)-(a.lrate!=null?a.lrate:-1))||(b.sc-a.sc)).slice(0,leadNo);
+ pred.forEach(o=>{const li=leadInfo(o.sp);o.lv=li.v+(o.lrate!=null?o.lrate*3:0);o.lwhy=li.why;});
+ const oppLeadPred=pred.slice().sort((a,b)=>b.lv-a.lv).slice(0,leadNo);
+ const oppLeadAlt=pred.slice().sort((a,b)=>b.lv-a.lv)[leadNo]||null;
  // 自分の選出：組み合わせ×メガの選び方
  const forced=myIdx.filter(i=>T.mine[i]);
  let cands=combos(myIdx,Math.min(N,myIdx.length));
@@ -1698,7 +1700,7 @@ function teamAnalysis(){
  // 先発：予想相手への平均
  const leadN=state.mode==='single'?1:2;
  const lead=top?top.c.slice().sort((a,b)=>{const f=i=>pred.reduce((s,o)=>s+best(i,o.j,i===top.mg).mine-best(i,o.j,i===top.mg).theirs*0.5,0);return f(b)-f(a);}).slice(0,leadN):[];
- return {pi,mons,myIdx,opps,ev,best,oppRank,pred,oppLeadPred,top,alt:results.find(r=>r!==top&&r.c.join()!==top.c.join()),lead,N};
+ return {pi,mons,myIdx,opps,ev,best,oppRank,pred,oppLeadPred,oppLeadAlt,top,alt:results.find(r=>r!==top&&r.c.join()!==top.c.join()),lead,N};
 }
 function monName(pi,i,mega){const m=state.parties[pi].mons[i];return mega&&hasStoneMon(m)?STONES[m.item][1]:m.sp;}
 function renderTeam(){
@@ -1719,7 +1721,7 @@ function renderTeam(){
  h+=`<section class="card hl"><h2>相手の選出予想（${A.pred.length}匹）</h2>`;
  A.oppRank.forEach((o,r)=>{const inP=r<A.pred.length;
   h+=`<div class="adv ${inP?'warn':''}">${inP?'<b>◆ 出てきそう</b>':'<span class="sub">控えかも</span>'}　${esc(o.sp)}${(T.oppLead||[]).includes(o.j)?' <span class="tag">先発</span>':''}${T.seen[o.j]?' <span class="tag">出た</span>':''}<br><small>あなたのパーティーのうち ${o.beat}匹に有利${o.rate!=null?`／📒記録で選出率${Math.round(o.rate*100)}%・先発率${Math.round(o.lrate*100)}%（${o.lshown}戦）`:''}</small></div>`;});
- h+=`<div class="adv spd">相手の先発予想：<b>${A.oppLeadPred.map(o=>esc(o.sp)).join('・')}</b>${A.oppLeadPred.some(o=>o.lrate!=null)?'（📒記録の先発率から）':'<br><small>記録がたまると、先発率で予想するようになります</small>'}</div>`;
+ h+=`<div class="adv spd">相手の先発予想：<b>${A.oppLeadPred.map(o=>esc(o.sp)).join('・')}</b>${A.oppLeadAlt?`　次点：${esc(A.oppLeadAlt.sp)}`:''}<br><small>${A.oppLeadPred.map(o=>`${esc(o.sp)}：${o.lrate!=null?`📒記録の先発率${Math.round(o.lrate*100)}%`+(o.lwhy.length?'・':''):''}${o.lwhy.length?esc(o.lwhy.join('・')):'特に先発向きの要素なし'}`).join('<br>')}</small></div>`;
  h+=`<div class="sub">「あなたのパーティーに強いポケモンほど選ばれやすい」に加えて、📒対戦記録（同じポケモンを2回以上見たとき）の選出率も使って予想しています。</div></section>`;
  // おすすめ選出
  const top=A.top;
@@ -1769,6 +1771,17 @@ function usagePanel(sp){const U=usageOf(sp);const other=usageOf(sp,state.mode===
  if(!U) return `<details class="usg" ${state.usgOpen?'open':''} data-uopen="1">${head}<div class="sub">このルールの採用率データはまだありません${other?'（'+(state.mode==='single'?'ダブル':'シングル')+'にはあります。上でルールを切り替えると見られます）':''}。毎日の更新で順番に増やしています。</div></details>`;
  let h=`<details class="usg" ${state.usgOpen!==false?'open':''} data-uopen="1">${head}<div class="ugrid"><div><h4>技</h4>${usageBars(U.w||[],10)}</div><div><h4>持ち物</h4>${usageBars(U.i||[],6,'it')}<h4>特性</h4>${usageBars(U.a||[],3,'ab')}<h4>性格</h4>${usageBars(U.n||[],3,'na')}${(U.p||[]).length?`<h4>一番多い能力ポイントの振り方</h4><div class="sub">${esc(U.p[0][0])}（${U.p[0][1]}%）</div>`:''}</div></div><div class="sub">出典：${esc(USAGE_META.src||'')}・シーズン${esc(USAGE_META.season||'')}（${esc(USAGE_META.date||'')}時点）。技は上位10個までの表示です。</div></details>`;
  return h;}
+// 先発の向き不向き（実際の対戦記録で検証：12戦で先発的中 3→7）
+const LEAD_MV={'ねこだまし':1.2,'ステルスロック':1,'あくび':0.8,'おいかぜ':1,'リフレクター':0.8,'ひかりのかべ':0.8,'オーロラベール':1,'アンコール':0.5,'ちょうはつ':0.4,'すてゼリフ':0.6,'でんこうせっか':0.4,'まきびし':0.8,'どくびし':0.6,'トリックルーム':0.8,'みちづれ':0.5,'いかりのこな':0.6,'キノコのほうし':0.8,'ねむりごな':0.6,'でんじは':0.5,'とんぼがえり':0.3,'ボルトチェンジ':0.3,'クイックターン':0.2,'ほろびのうた':0.4,'こごえるかぜ':0.3};
+const LEAD_AB={'いたずらごころ':0.8,'いかく':0.5,'すなおこし':0.7,'ひでり':0.7,'あめふらし':0.7,'ゆきふらし':0.7,'エレキメイカー':0.5,'グラスメイカー':0.3,'サイコメイカー':0.5,'ミストメイカー':0.5,'おもてなし':0.2};
+function leadInfo(sp){const U=usageOf(sp);let mv={},it={},ab={};
+ if(U){(U.w||[]).forEach(([m,v])=>mv[m]=v/100);(U.i||[]).forEach(([m,v])=>it[m]=v/100);(U.a||[]).forEach(([m,v])=>ab[m]=v/100);}
+ else{const s=getSets(MEGA_BASE[sp]||sp,state.mode);const n=s.length||1;s.forEach(x=>{(x.moves||[]).forEach(m=>mv[m]=(mv[m]||0)+1/n);it[x.item]=(it[x.item]||0)+1/n;ab[x.ability]=(ab[x.ability]||0)+1/n;});}
+ let v=0;const why=[];for(const m in LEAD_MV){const x=(mv[m]||0)*LEAD_MV[m];if(x>0){v+=x;if(mv[m]>=0.3)why.push(m);}}
+ const ts=(it['きあいのタスキ']||0)*0.8;v+=ts;if((it['きあいのタスキ']||0)>=0.3)why.push('きあいのタスキ');
+ for(const a in LEAD_AB){const x=(ab[a]||0)*LEAD_AB[a];if(x>0){v+=x;if(ab[a]>=0.5)why.push(a);}}
+ const f=FORMS[sp];const spe=f?f.b[5]:80;if(spe>=120){v+=0.9;why.push('かなり速い');}else if(spe>=100){v+=0.5;why.push('速い');}
+ return {v,why:why.slice(0,3)};}
 function revOf(j){const B=bState();B.rev=B.rev||{};return B.rev[j]=B.rev[j]||{m:[],i:[]};}
 function autoPickSet(j){const T=state.team;const sp=oppAt(j);const s=setsFor(sp);const B=bState();B.oppSet=B.oppSet||{};const cur=B.oppSet[j];if(cur&&cur.sp===sp&&!cur.auto)return;
  const r=revOf(j);let bi=-1,bv=0;s.forEach((x,i)=>{const hit=(x.moves||[]).filter(m=>r.m.includes(m)).length+(r.i.includes(x.item)?2:0);const v=hit?hit+(!!(x.form&&FORMS[x.form]&&FORMS[x.form].mega)===!!(FORMS[sp]&&FORMS[sp].mega)?0.5:0):0;if(v>bv){bv=v;bi=i;}});
