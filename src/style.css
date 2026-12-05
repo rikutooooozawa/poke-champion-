@@ -162,3 +162,14 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .fc.on{background:#e8930c;border-color:#e8930c;color:#fff;font-weight:700}
 .fdet{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 .fdet summary{cursor:pointer}
+
+.ib{border:1px dashed var(--line);background:var(--card);color:var(--sub);border-radius:6px;font-size:11.5px;padding:4px 6px}
+.ib.on{background:#6b6f85;color:#fff;border-style:solid}
+.rkbox{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.rkrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:5px 0}
+.rkrow .fl{width:34px;font-size:12px;color:var(--sub)}
+.rkc{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px 4px}
+.rkc small{font-size:10.5px;color:var(--sub)}
+.rkc button{border:0;background:#eceef5;color:var(--ink);border-radius:5px;width:22px;height:22px;font-size:13px;padding:0}
+.rkc b{min-width:20px;text-align:center;font-size:13px}
+@media (prefers-color-scheme: dark){.rkc button{background:#2c3040}}

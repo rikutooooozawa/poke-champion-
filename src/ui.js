@@ -205,7 +205,7 @@ function renderFieldBar(){
  const ch=(k,l,v)=>{const on=v===undefined?!!c[k]:c[k]===v;return `<button class="fc ${on?'on':''}" data-act="fld" data-k="${k}"${v!==undefined?` data-v="${v}"`:''}>${l}</button>`;};
  return `<div class="fbar">
  <div class="frow"><span class="fl">天気</span>${ch('weatherSel','自動','auto')}${ch('weatherSel','なし','なし')}${ch('weatherSel','☀はれ','はれ')}${ch('weatherSel','☔あめ','あめ')}${ch('weatherSel','すな','すな')}${ch('weatherSel','❄ゆき','ゆき')}</div>
- <div class="frow"><span class="fl">フィールド</span>${ch('terrainSel','自動','auto')}${ch('terrainSel','なし','なし')}${ch('terrainSel','グラス','グラス')}${ch('terrainSel','サイコ','サイコ')}${ch('terrainSel','エレキ','エレキ')}${ch('terrainSel','ミスト','ミスト')}</div>
+ <div class="frow"><span class="fl">フィールド</span>${ch('terrainSel','自動','auto')}${ch('terrainSel','なし','なし')}${ch('terrainSel','グラスフィールド','グラス')}${ch('terrainSel','サイコフィールド','サイコ')}${ch('terrainSel','エレキフィールド','エレキ')}${ch('terrainSel','ミストフィールド','ミスト')}</div>
  <div class="frow"><span class="fl">相手側</span>${ch('refOpp','リフレクター')}${ch('lightOpp','ひかりのかべ')}${ch('veilOpp','オーロラベール')}${ch('twOpp','おいかぜ')}${d?ch('hhOpp','てだすけ'):''}</div>
  <div class="frow"><span class="fl">自分側</span>${ch('refMe','リフレクター')}${ch('lightMe','ひかりのかべ')}${ch('veilMe','オーロラベール')}${ch('twMe','おいかぜ')}${d?ch('hhMe','てだすけ'):''}</div>
  <div class="frow"><span class="fl">全体</span>${ch('tr','トリックルーム')}</div>
@@ -353,11 +353,15 @@ function renderTeam(){
 // ---------- 試合中の行動ナビ ----------
 function oppSetForNav(sp){const s=setsFor(sp);const c=s.find(x=>x.custom);return c||s[0];}
 function bState(){const T=state.team;if(!T.bt)T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[]};return T.bt;}
+const CONSUME=it=>it&&(it==='きあいのタスキ'||it==='ふうせん'||it.endsWith('のみ')||['じゃくてんほけん','しろいハーブ','メンタルハーブ','ビビリだま','ものまねハーブ','レッドカード','グラスシード','サイコシード','ノーマルジュエル'].includes(it));
+function useItem(b,used){if(used&&b.item&&b.item!=='なし'){b.item='なし';b.usedItem=true;}return b;}
+function itemBtn(kind,idx,item,used){if(!CONSUME(item))return '';return `<button class="ib ${used?'on':''}" data-act="bitem" data-kind="${kind}" data-i="${idx}">${used?'✔ ':''}${esc(item.replace('きあいのタスキ','タスキ'))}${used?'使用済み':'を使った'}</button>`;}
+function rankRow(side,label){const r=state.c[side];return `<div class="rkrow"><span class="fl">${label}</span>${['A','C','B','D','S'].map(k=>`<span class="rkc"><small>${{A:'攻',C:'特攻',B:'防',D:'特防',S:'素早'}[k]}</small><button data-act="brk" data-side="${side}" data-k="${k}" data-d="-1">−</button><b class="${r[k]>0?'g':r[k]<0?'r':''}">${r[k]>0?'+':''}${r[k]||0}</b><button data-act="brk" data-side="${side}" data-k="${k}" data-d="1">＋</button></span>`).join('')}</div>`;}
 function hpCtl(kind,idx,val,down){return `<div class="hpc">${[100,75,50,25,10].map(v=>`<button class="${!down&&val===v?'on':''}" data-act="bhp" data-kind="${kind}" data-i="${idx}" data-v="${v}">${v}</button>`).join('')}<button class="dn ${down?'on':''}" data-act="bdown" data-kind="${kind}" data-i="${idx}">ひんし</button></div>`;}
-function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0){
+function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed){
  // 行動の候補（攻撃・交代）を点数付けする
- const set=oppSetForNav(oppSp); const o=buildBattler(Object.assign({sp:oppSp},set),'opp');
- const me=buildBattler(meM,'me',useMega);
+ const set=oppSetForNav(oppSp); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
+ const me=useItem(buildBattler(meM,'me',useMega),meUsed);
  const env=Object.assign({},env0,{hp:{me:myHp,opp:oHp}});
  const a=analyze(me,o,env); const out=[];
  const oppBest=a.oppBest; const oppK1=oppBest?oppBest.ko.p1:0;
@@ -378,7 +382,7 @@ function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0){
  const setup=me.moves.find(m=>MOVES[m]&&MOVES[m].setup);
  if(setup&&oppBest){const twice=oppBest.dmg[15]/me.stats.H*100*2<myHp; if(twice) out.push({type:'setup',v:45,label:`『${setup}』を積む`,why:'相手の攻撃を2回以上耐えられる'});}
  // 交代
- bench.forEach(bi=>{const bm=state.parties[pi].mons[bi.i];const b=buildBattler(bm,'me',bi.mega);
+ bench.forEach(bi=>{const bm=state.parties[pi].mons[bi.i];const b=useItem(buildBattler(bm,'me',bi.mega),bi.used);
   const e2=Object.assign({},env0,{hp:{me:bi.hp,opp:oHp}});
   let worst=0,wn='';(o.moves||[]).forEach(mv=>{const r=calc(o,b,mv,resolveField(b,o,e2));if(r&&!r.unknown&&!r.zero){const p=r.dmg[15]/b.stats.H*100;if(p>worst){worst=p;wn=mv;}}});
   const left=bi.hp-worst; if(left<=0){out.push({type:'sw',v:-50,label:`${b.form}に交代`,why:`交代した直後に『${wn}』で倒される可能性が高い`});return;}
@@ -399,18 +403,19 @@ function renderBattle(A,pool,mg){
  let h=`<section class="card hl"><h2>試合中の行動ナビ</h2><div class="sub">場に出ているポケモンをタップして選び、HPが減ったらボタンで合わせてください。選んだ${N}匹の中から、今一番いい行動を出します。</div>`;
  h+=`<h3>自分（場に出ているのを${nAct}匹タップ）</h3>`;
  pool.forEach(i=>{const down=!!B.myDown[i];const on=B.myAct.includes(i);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}</div>`;});
- h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんしをリセット</button>`;
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${itemBtn('opp',o.j,oppSetForNav(o.sp).item,(B.oppUsed||{})[o.j])}</div>`;});
+ h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物をリセット</button>`;
+ h+=`<div class="rkbox"><b>能力変化（場のポケモン）</b>${rankRow('rkMe','自分')}${rankRow('rkOpp','相手')}<div class="sub">つるぎのまい・いかく などで変わったら＋−で合わせてください。交代すると0に戻ります。</div></div>`;
  const fs=fieldSummary();
  h+=`<details class="fdet" ${state.fieldOpen?'open':''} data-fopen="1"><summary><b>場の状態</b>（天気・壁・おいかぜ など）${fs.length?'：<span class="g">'+esc(fs.join('／'))+'</span>':'：なし'}</summary>${renderFieldBar()}</details>`;
  if(!B.myAct.length||!B.oppAct.length){h+=`<div class="adv warn">自分と相手の場のポケモンを選ぶと、おすすめの行動が出ます。</div></section>`;return h;}
  h+=`<h3>おすすめの行動</h3>`;
  B.myAct.forEach(mi=>{
-  const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg}));
-  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0)};});
+  const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg,used:!!(B.myUsed||{})[i]}));
+  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj])};});
   if(nAct===1){const R=per[0].R;
    h+=`<div class="sub">${esc(monName(pi,mi,mi===mg))} vs ${esc(per[0].sp)}（相手は「${esc(R.set.label)}」で計算）・すばやさ ${R.a.sMe} 対 ${R.a.sOp}</div>`;
    R.opts.slice(0,4).forEach((x,k)=>{h+=`<div class="adv ${k===0?'good':x.v<0?'bad':'ok'}"><b>${k+1}位</b> ${esc(x.label)}<br><small>${esc(x.why)}</small></div>`;});
@@ -568,6 +573,7 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
+ <li><b>試合中の行動ナビ</b>：HP・ひんしに加えて、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
  <li><b>共有</b>：編集画面の「パーティーを友達と共有」で、パーティーをコードにして送ったり、もらったコードを読み込んだりできます。</li>
@@ -616,10 +622,13 @@ document.addEventListener('click',e=>{
  else if(a==='megaPick'){state.team.megaPick=+i;saveTeam();}
  else if(a==='bact'){const B=bState();const n=state.mode==='single'?1:2;const k=t.dataset.kind==='me'?'myAct':'oppAct';const v=+i;
   if(B[k].includes(v))B[k]=B[k].filter(x=>x!==v);else{B[k].push(v);if(B[k].length>n)B[k].shift();}
+  if(n===1)state.c[t.dataset.kind==='me'?'rkMe':'rkOpp']=zr();
   if(t.dataset.kind==='opp'){state.team.seen[v]=1;} saveTeam();}
  else if(a==='bhp'){const B=bState();const k=t.dataset.kind==='me'?'myHp':'oppHp';const d=t.dataset.kind==='me'?'myDown':'oppDown';B[k][+i]=+t.dataset.v;B[d][+i]=false;saveTeam();}
+ else if(a==='bitem'){const B=bState();const k=t.dataset.kind==='me'?'myUsed':'oppUsed';B[k]=B[k]||{};B[k][+i]=!B[k][+i];saveTeam();}
+ else if(a==='brk'){const s=t.dataset.side,k=t.dataset.k;state.c[s]=Object.assign({},state.c[s]);state.c[s][k]=Math.max(-6,Math.min(6,(state.c[s][k]||0)+(+t.dataset.d)));}
  else if(a==='bdown'){const B=bState();const d=t.dataset.kind==='me'?'myDown':'oppDown';B[d][+i]=!B[d][+i];saveTeam();}
- else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[]};saveTeam();}
+ else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
  else if(a==='ana'){state.ana=t.dataset.v;}
  else if(a==='judge'){state.judge=t.dataset.v;try{localStorage.setItem('pchamp_judge',state.judge);}catch(e){}}
  else if(a==='clearTeam'){state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};saveTeam();}
