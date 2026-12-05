@@ -428,6 +428,7 @@ function effSpeed(b,env){
  if(b.ability==='すなかき'&&env.weather==='すな') s*=2;
  if(b.ability==='ようりょくそ'&&env.weather==='はれ') s*=2;
  if(b.ability==='スロースタート') s=Math.floor(s/2);
+ if(b.status==='まひ'&&b.ability!=='はやあし') s=Math.floor(s/2);
  if(env.tailwind[b.side]) s*=2;
  return s;
 }
@@ -456,7 +457,7 @@ function calc(att,def,mvName,env){
  const weather=(aAb==='メガソーラー')?'はれ':env.weather;
  if(mv.wb){const mp={'はれ':'ほのお','あめ':'みず','すな':'いわ','ゆき':'こおり'};if(mp[weather]){type=mp[weather];power=100;}}
  if(mv.lr){power=50+50*(env.fainted||0);}
- const statused=env.burn[att.side]||att.item==='かえんだま'||att.item==='どくどくだま';
+ const st=att.status||''; const statused=env.burn[att.side]||att.item==='かえんだま'||att.item==='どくどくだま'||['やけど','まひ','どく','もうどく'].includes(st);
  if(mv.facade&&statused){power*=2;notes.push('状態異常なので威力2倍');}
  if(mv.avalanche) notes.push('相手より後に動いて攻撃を受けていれば威力2倍');
  if(mv.hpPow){power=Math.max(1,Math.floor(power*Math.min(100,env.hp[att.side])/100));if(env.hp[att.side]<100)notes.push('威力は自分の残りHPで下がる');}
@@ -525,9 +526,9 @@ function calc(att,def,mvName,env){
  if(aAb==='トランジスタ'&&type==='でんき') aMul*=5325/4096;
  if(aAb==='りゅうのあぎと'&&type==='ドラゴン') aMul*=1.5;
  if(aAb==='スロースタート'&&physical){aMul*=0.5;notes.push('スロースタート中（出てから5ターン）は こうげき半分');}
- const burned=env.burn[att.side]||att.item==='かえんだま';
- if(aAb==='こんじょう'&&physical&&(burned||att.item==='どくどくだま')) aMul*=1.5;
- if(aAb==='どくぼうそう'&&physical&&att.item==='どくどくだま') aMul*=1.5;
+ const burned=env.burn[att.side]||att.item==='かえんだま'||att.status==='やけど';
+ if(aAb==='こんじょう'&&physical&&statused) aMul*=1.5;
+ if(aAb==='どくぼうそう'&&physical&&(att.item==='どくどくだま'||att.status==='どく'||att.status==='もうどく')) aMul*=1.5;
  if(aAb==='すいほう'&&type==='みず') aMul*=2;
  if((dAb==='あついしぼう')&&(type==='ほのお'||type==='こおり')) aMul*=0.5;
  if(dAb==='きよめのしお'&&type==='ゴースト') aMul*=0.5;
@@ -565,7 +566,7 @@ function calc(att,def,mvName,env){
    let d=Math.floor(base*r/100);
    if(stab!==1) d=pr(d*stab);
    d=Math.floor(d*eff);
-   if(physical&&(env.burn[att.side]||att.item==='かえんだま')&&aAb!=='こんじょう'&&!mv.facade) d=Math.floor(d/2);
+   if(physical&&burned&&aAb!=='こんじょう'&&!mv.facade) d=Math.floor(d/2);
    d=pr(d*fm);
    if(eff>0&&d<1)d=1;
    out.push(zero?0:d);

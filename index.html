@@ -175,6 +175,9 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .rkc button{border:0;background:#eceef5;color:var(--ink);border-radius:5px;width:22px;height:22px;font-size:13px;padding:0}
 .rkc b{min-width:20px;text-align:center;font-size:13px}
 @media (prefers-color-scheme: dark){.rkc button{background:#2c3040}}
+
+.stsel{font-size:12px;padding:3px 4px;border-radius:6px;max-width:118px}
+.stsel.on{background:#7b3fb8;color:#fff;border-color:#7b3fb8}
 </style></head>
 <body><header><h1><span>ポケチャン ダメ計＆対面ナビ</span><span class="mode"><button data-mode="single">シングル</button><button data-mode="double">ダブル</button></span></h1>
 <nav class="tabs"><button data-tab="match">対面</button><button data-tab="team">選出</button><button data-tab="cmp">分析</button><button data-tab="edit">編集</button><button data-tab="help">説明</button></nav></header>
@@ -990,6 +993,7 @@ function effSpeed(b,env){
  if(b.ability==='すなかき'&&env.weather==='すな') s*=2;
  if(b.ability==='ようりょくそ'&&env.weather==='はれ') s*=2;
  if(b.ability==='スロースタート') s=Math.floor(s/2);
+ if(b.status==='まひ'&&b.ability!=='はやあし') s=Math.floor(s/2);
  if(env.tailwind[b.side]) s*=2;
  return s;
 }
@@ -1018,7 +1022,7 @@ function calc(att,def,mvName,env){
  const weather=(aAb==='メガソーラー')?'はれ':env.weather;
  if(mv.wb){const mp={'はれ':'ほのお','あめ':'みず','すな':'いわ','ゆき':'こおり'};if(mp[weather]){type=mp[weather];power=100;}}
  if(mv.lr){power=50+50*(env.fainted||0);}
- const statused=env.burn[att.side]||att.item==='かえんだま'||att.item==='どくどくだま';
+ const st=att.status||''; const statused=env.burn[att.side]||att.item==='かえんだま'||att.item==='どくどくだま'||['やけど','まひ','どく','もうどく'].includes(st);
  if(mv.facade&&statused){power*=2;notes.push('状態異常なので威力2倍');}
  if(mv.avalanche) notes.push('相手より後に動いて攻撃を受けていれば威力2倍');
  if(mv.hpPow){power=Math.max(1,Math.floor(power*Math.min(100,env.hp[att.side])/100));if(env.hp[att.side]<100)notes.push('威力は自分の残りHPで下がる');}
@@ -1087,9 +1091,9 @@ function calc(att,def,mvName,env){
  if(aAb==='トランジスタ'&&type==='でんき') aMul*=5325/4096;
  if(aAb==='りゅうのあぎと'&&type==='ドラゴン') aMul*=1.5;
  if(aAb==='スロースタート'&&physical){aMul*=0.5;notes.push('スロースタート中（出てから5ターン）は こうげき半分');}
- const burned=env.burn[att.side]||att.item==='かえんだま';
- if(aAb==='こんじょう'&&physical&&(burned||att.item==='どくどくだま')) aMul*=1.5;
- if(aAb==='どくぼうそう'&&physical&&att.item==='どくどくだま') aMul*=1.5;
+ const burned=env.burn[att.side]||att.item==='かえんだま'||att.status==='やけど';
+ if(aAb==='こんじょう'&&physical&&statused) aMul*=1.5;
+ if(aAb==='どくぼうそう'&&physical&&(att.item==='どくどくだま'||att.status==='どく'||att.status==='もうどく')) aMul*=1.5;
  if(aAb==='すいほう'&&type==='みず') aMul*=2;
  if((dAb==='あついしぼう')&&(type==='ほのお'||type==='こおり')) aMul*=0.5;
  if(dAb==='きよめのしお'&&type==='ゴースト') aMul*=0.5;
@@ -1127,7 +1131,7 @@ function calc(att,def,mvName,env){
    let d=Math.floor(base*r/100);
    if(stab!==1) d=pr(d*stab);
    d=Math.floor(d*eff);
-   if(physical&&(env.burn[att.side]||att.item==='かえんだま')&&aAb!=='こんじょう'&&!mv.facade) d=Math.floor(d/2);
+   if(physical&&burned&&aAb!=='こんじょう'&&!mv.facade) d=Math.floor(d/2);
    d=pr(d*fm);
    if(eff>0&&d<1)d=1;
    out.push(zero?0:d);
@@ -1671,16 +1675,19 @@ function oppSetForNav(sp){const s=setsFor(sp);const c=s.find(x=>x.custom);return
 function bState(){const T=state.team;if(!T.bt)T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[]};return T.bt;}
 const CONSUME=it=>it&&(it==='きあいのタスキ'||it==='ふうせん'||it.endsWith('のみ')||['じゃくてんほけん','しろいハーブ','メンタルハーブ','ビビリだま','ものまねハーブ','レッドカード','グラスシード','サイコシード','ノーマルジュエル'].includes(it));
 function useItem(b,used){if(used&&b.item&&b.item!=='なし'){b.item='なし';b.usedItem=true;}return b;}
+const STATS=['','やけど','まひ','どく','もうどく','ねむり','こおり'];
+function statSel(kind,idx,val){return `<select class="stsel ${val?'on':''}" data-bst="${kind}" data-i="${idx}">${STATS.map(s=>`<option value="${s}" ${s===(val||'')?'selected':''}>${s||'状態異常なし'}</option>`).join('')}</select>`;}
 function itemBtn(kind,idx,item,used){if(!CONSUME(item))return '';return `<button class="ib ${used?'on':''}" data-act="bitem" data-kind="${kind}" data-i="${idx}">${used?'✔ ':''}${esc(item.replace('きあいのタスキ','タスキ'))}${used?'使用済み':'を使った'}</button>`;}
 function rankRow(side,label){const r=state.c[side];return `<div class="rkrow"><span class="fl">${label}</span>${['A','C','B','D','S'].map(k=>`<span class="rkc"><small>${{A:'攻',C:'特攻',B:'防',D:'特防',S:'素早'}[k]}</small><button data-act="brk" data-side="${side}" data-k="${k}" data-d="-1">−</button><b class="${r[k]>0?'g':r[k]<0?'r':''}">${r[k]>0?'+':''}${r[k]||0}</b><button data-act="brk" data-side="${side}" data-k="${k}" data-d="1">＋</button></span>`).join('')}</div>`;}
 function hpCtl(kind,idx,val,down){return `<div class="hpc">${[100,75,50,25,10].map(v=>`<button class="${!down&&val===v?'on':''}" data-act="bhp" data-kind="${kind}" data-i="${idx}" data-v="${v}">${v}</button>`).join('')}<button class="dn ${down?'on':''}" data-act="bdown" data-kind="${kind}" data-i="${idx}">ひんし</button></div>`;}
-function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed){
+function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed,meSt,oppSt){
  // 行動の候補（攻撃・交代）を点数付けする
  const set=oppSetForNav(oppSp); const o=useItem(buildBattler(Object.assign({sp:oppSp},set),'opp'),oppUsed);
  const me=useItem(buildBattler(meM,'me',useMega),meUsed);
+ o.status=oppSt||''; me.status=meSt||'';
  const env=Object.assign({},env0,{hp:{me:myHp,opp:oHp}});
  const a=analyze(me,o,env); const out=[];
- const oppBest=a.oppBest; const oppK1=oppBest?oppBest.ko.p1:0;
+ const oppBest=a.oppBest; const oppStop=['ねむり','こおり'].includes(o.status); const oppK1=oppBest&&!oppStop?oppBest.ko.p1*(o.status==='まひ'?0.75:1):0; const meStop=['ねむり','こおり'].includes(me.status);
  a.atk.filter(r=>!r.unknown).forEach(r=>{
   if(r.zero||r.dmg[15]===0){return;}
   const fs=(()=>{const p=r.prio,q=oppBest?oppBest.prio:0;if(p!==q)return p>q;return env.tr?a.sMe<a.sOp:a.sMe>a.sOp;})();
@@ -1696,9 +1703,9 @@ function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed){
  });
  // 積み技
  const setup=me.moves.find(m=>MOVES[m]&&MOVES[m].setup);
- if(setup&&oppBest){const twice=oppBest.dmg[15]/me.stats.H*100*2<myHp; if(twice) out.push({type:'setup',v:45,label:`『${setup}』を積む`,why:'相手の攻撃を2回以上耐えられる'});}
+ if(setup&&oppBest){const twice=oppStop||oppBest.dmg[15]/me.stats.H*100*2<myHp; if(twice) out.push({type:'setup',v:oppStop?70:45,label:`『${setup}』を積む`,why:oppStop?`相手が${o.status}で動けないうちに積める`:'相手の攻撃を2回以上耐えられる'});}
  // 交代
- bench.forEach(bi=>{const bm=state.parties[pi].mons[bi.i];const b=useItem(buildBattler(bm,'me',bi.mega),bi.used);
+ bench.forEach(bi=>{const bm=state.parties[pi].mons[bi.i];const b=useItem(buildBattler(bm,'me',bi.mega),bi.used); b.status=bi.st||'';
   const e2=Object.assign({},env0,{hp:{me:bi.hp,opp:oHp}});
   let worst=0,wn='';(o.moves||[]).forEach(mv=>{const r=calc(o,b,mv,resolveField(b,o,e2));if(r&&!r.unknown&&!r.zero){const p=r.dmg[15]/b.stats.H*100;if(p>worst){worst=p;wn=mv;}}});
   const left=bi.hp-worst; if(left<=0){out.push({type:'sw',v:-50,label:`${b.form}に交代`,why:`交代した直後に『${wn}』で倒される可能性が高い`});return;}
@@ -1706,8 +1713,17 @@ function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0,meUsed,oppUsed){
   const v=a2.score*22+Math.max(0,left)*0.15-(worst>50?10:0)-8;
   out.push({type:'sw',v,label:`${b.form}に交代`,why:`受けるダメージ最大${Math.round(worst)}%（『${wn}』）→ 交代後は${SYM[a2.score]}`});
  });
+ if(meStop) out.forEach(x=>{if(x.type!=='sw'){x.v-=40;x.why+=`／${me.status}で動けないかもしれない`;}});
  out.sort((x,y)=>y.v-x.v);
- return {opts:out,set,a,me,o};
+ const stNote=[];
+ if(oppStop) stNote.push(`相手は${o.status}なので、このターンは攻撃してこない可能性が高い（積むチャンス）`);
+ if(o.status==='まひ') stNote.push('相手はまひ：すばやさ半分、25%で動けない');
+ if(me.status==='まひ') stNote.push('自分はまひ：すばやさ半分、25%で動けない');
+ if(me.status==='やけど') stNote.push('自分はやけど：物理技のダメージ半分、毎ターンHP1/16減る');
+ if(o.status==='やけど') stNote.push('相手はやけど：物理技のダメージ半分、毎ターンHP1/16減る');
+ if(['どく','もうどく'].includes(o.status)) stNote.push(`相手は${o.status}：毎ターンHPが減る`);
+ if(['どく','もうどく'].includes(me.status)) stNote.push(`自分は${me.status}：毎ターンHPが減る`);
+ return {opts:out,set,a,me,o,stNote};
 }
 function renderBattle(A,pool,mg){
  const T=state.team; const B=bState(); const pi=A.pi; const N=A.N; const nAct=state.mode==='single'?1:2;
@@ -1719,21 +1735,22 @@ function renderBattle(A,pool,mg){
  let h=`<section class="card hl"><h2>試合中の行動ナビ</h2><div class="sub">場に出ているポケモンをタップして選び、HPが減ったらボタンで合わせてください。選んだ${N}匹の中から、今一番いい行動を出します。</div>`;
  h+=`<h3>自分（場に出ているのを${nAct}匹タップ）</h3>`;
  pool.forEach(i=>{const down=!!B.myDown[i];const on=B.myAct.includes(i);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${itemBtn('opp',o.j,oppSetForNav(o.sp).item,(B.oppUsed||{})[o.j])}</div>`;});
- h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物をリセット</button>`;
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp).item,(B.oppUsed||{})[o.j])}</div>`;});
+ h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物・状態異常をリセット</button>`;
  h+=`<div class="rkbox"><b>能力変化（場のポケモン）</b>${rankRow('rkMe','自分')}${rankRow('rkOpp','相手')}<div class="sub">つるぎのまい・いかく などで変わったら＋−で合わせてください。交代すると0に戻ります。</div></div>`;
  const fs=fieldSummary();
  h+=`<details class="fdet" ${state.fieldOpen?'open':''} data-fopen="1"><summary><b>場の状態</b>（天気・壁・おいかぜ など）${fs.length?'：<span class="g">'+esc(fs.join('／'))+'</span>':'：なし'}</summary>${renderFieldBar()}</details>`;
  if(!B.myAct.length||!B.oppAct.length){h+=`<div class="adv warn">自分と相手の場のポケモンを選ぶと、おすすめの行動が出ます。</div></section>`;return h;}
  h+=`<h3>おすすめの行動</h3>`;
  B.myAct.forEach(mi=>{
-  const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg,used:!!(B.myUsed||{})[i]}));
-  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj])};});
+  const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg,used:!!(B.myUsed||{})[i],st:(B.myStat||{})[i]||''}));
+  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj],(B.myStat||{})[mi]||'',(B.oppStat||{})[oj]||'')};});
   if(nAct===1){const R=per[0].R;
    h+=`<div class="sub">${esc(monName(pi,mi,mi===mg))} vs ${esc(per[0].sp)}（相手は「${esc(R.set.label)}」で計算）・すばやさ ${R.a.sMe} 対 ${R.a.sOp}</div>`;
+   (R.stNote||[]).forEach(n=>{h+=`<div class="adv spd">⚠ ${esc(n)}</div>`;});
    R.opts.slice(0,4).forEach((x,k)=>{h+=`<div class="adv ${k===0?'good':x.v<0?'bad':'ok'}"><b>${k+1}位</b> ${esc(x.label)}<br><small>${esc(x.why)}</small></div>`;});
    if(!R.opts.length) h+=`<div class="adv bad">有効な行動が見つかりません。交代先もいません。</div>`;
    h+=`<button class="btn sm2" data-act="goMatch" data-p="${pi}" data-m="${mi}" data-sp="${esc(per[0].sp)}">この対面の詳しい計算を見る</button>`;
@@ -1742,6 +1759,7 @@ function renderBattle(A,pool,mg){
    let best=null;
    per.forEach(p=>{const at=p.R.opts.find(x=>x.type==='atk');if(at&&(!best||at.v>best.v))best={...at,sp:p.sp};});
    h+=`<div class="adv ${best?'good':'bad'}"><b>${esc(monName(pi,mi,mi===mg))}</b>：${best?`${esc(best.sp)}に${esc(best.label)}<br><small>${esc(best.why)}</small>`:'有効な攻撃がありません'}</div>`;
+   per.forEach(p=>(p.R.stNote||[]).forEach(n=>{h+=`<div class="adv spd"><small>⚠ ${esc(p.sp)}：${esc(n)}</small></div>`;}));
    per.forEach(p=>{const ob=p.R.a.oppBest; if(ob&&ob.ko.p1>0) h+=`<div class="adv warn"><small>⚠ ${esc(p.sp)}の『${esc(ob.name)}』で倒される確率${Math.round(ob.ko.p1*100)}%</small></div>`;});
    const sw=per.map(p=>p.R.opts.filter(x=>x.type==='sw'&&x.v>0)[0]).filter(Boolean).sort((x,y)=>y.v-x.v)[0];
    if(sw&&(!best||best.v<30)) h+=`<div class="adv ok"><small>交代するなら：${esc(sw.label)}（${esc(sw.why)}）</small></div>`;
@@ -1889,7 +1907,7 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>試合中の行動ナビ</b>：HP・ひんしに加えて、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
+ <li><b>試合中の行動ナビ</b>：HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
  <li><b>共有</b>：編集画面の「パーティーを友達と共有」で、パーティーをコードにして送ったり、もらったコードを読み込んだりできます。</li>
@@ -1944,7 +1962,7 @@ document.addEventListener('click',e=>{
  else if(a==='bitem'){const B=bState();const k=t.dataset.kind==='me'?'myUsed':'oppUsed';B[k]=B[k]||{};B[k][+i]=!B[k][+i];saveTeam();}
  else if(a==='brk'){const s=t.dataset.side,k=t.dataset.k;state.c[s]=Object.assign({},state.c[s]);state.c[s][k]=Math.max(-6,Math.min(6,(state.c[s][k]||0)+(+t.dataset.d)));}
  else if(a==='bdown'){const B=bState();const d=t.dataset.kind==='me'?'myDown':'oppDown';B[d][+i]=!B[d][+i];saveTeam();}
- else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
+ else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{},myStat:{},oppStat:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
  else if(a==='ana'){state.ana=t.dataset.v;}
  else if(a==='judge'){state.judge=t.dataset.v;try{localStorage.setItem('pchamp_judge',state.judge);}catch(e){}}
  else if(a==='clearTeam'){state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};saveTeam();}
@@ -1958,6 +1976,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;if(e.target.dataset&&e.target.dataset.fopen)state.fieldOpen=e.target.open;},true);
 function onInput(e){
  const t=e.target;
+ if(t.dataset.bst&&e.type==='change'){const B=bState();const k=t.dataset.bst==='me'?'myStat':'oppStat';B[k]=B[k]||{};B[k][+t.dataset.i]=t.value;saveTeam();render();return;}
  if(t.dataset.seen!=null&&e.type==='change'){state.team.seen[+t.dataset.seen]=t.checked?1:0;saveTeam();render();return;}
  if(t.dataset.mine!=null&&e.type==='change'){const N=pickN();const cnt=state.team.mine.filter(Boolean).length;if(t.checked&&cnt>=N){t.checked=false;alertMsg(`選べるのは${N}匹までです。先にほかのチェックを外してください`);return;}state.team.mine[+t.dataset.mine]=t.checked?1:0;saveTeam();render();return;}
  if(t.dataset.search){ if(e.type==='input'){const l=t.nextElementSibling;l.innerHTML=pickList(t.dataset.search,t.value,t.dataset.i);l.classList.add('on');} return; }

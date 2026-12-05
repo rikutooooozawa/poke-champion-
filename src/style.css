@@ -173,3 +173,6 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .rkc button{border:0;background:#eceef5;color:var(--ink);border-radius:5px;width:22px;height:22px;font-size:13px;padding:0}
 .rkc b{min-width:20px;text-align:center;font-size:13px}
 @media (prefers-color-scheme: dark){.rkc button{background:#2c3040}}
+
+.stsel{font-size:12px;padding:3px 4px;border-radius:6px;max-width:118px}
+.stsel.on{background:#7b3fb8;color:#fff;border-color:#7b3fb8}
