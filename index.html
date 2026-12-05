@@ -156,6 +156,14 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .hpc button.dn.on{background:var(--r);border-color:var(--r)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2030;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90%}
 #toast.on{opacity:1}
+
+.fbar{margin:4px 0}
+.frow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0}
+.frow .fl{width:62px;font-size:12px;color:var(--sub);flex:0 0 auto}
+.fc{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:5px 9px;font-size:12.5px}
+.fc.on{background:#e8930c;border-color:#e8930c;color:#fff;font-weight:700}
+.fdet{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.fdet summary{cursor:pointer}
 </style></head>
 <body><header><h1><span>ポケチャン ダメ計＆対面ナビ</span><span class="mode"><button data-mode="single">シングル</button><button data-mode="double">ダブル</button></span></h1>
 <nav class="tabs"><button data-tab="match">対面</button><button data-tab="team">選出</button><button data-tab="cmp">分析</button><button data-tab="edit">編集</button><button data-tab="help">説明</button></nav></header>
@@ -1093,8 +1101,8 @@ function calc(att,def,mvName,env){
   if(crit) base=Math.floor(base*(aAb==='スナイパー'?2.25:1.5));
   const stab=(att.types.includes(type)||aAb==='へんげんじざい'||aAb==='リベロ')?(aAb==='てきおうりょく'?2:1.5):1;
   let fm=1;
-  const wall=env.walls[def.side];
-  if(!crit&&wall&&(wall==='オーロラベール'||(wall==='リフレクター'&&physical)||(wall==='ひかりのかべ'&&!physical))) fm*=(env.mode==='double'?2732/4096:0.5);
+  const W=env.walls[def.side]||{};
+  if(!crit&&(W.veil||(W.ref&&physical)||(W.light&&!physical))) fm*=(env.mode==='double'?2732/4096:0.5);
   if((dAb==='マルチスケイル'||dAb==='ファントムガード')&&env.hp[def.side]>=100) fm*=0.5;
   if(dAb==='もふもふ'&&mv.c) fm*=0.5;
   if(dAb==='もふもふ'&&type==='ほのお') fm*=2;
@@ -1169,7 +1177,7 @@ function koInfo(res,def,env){
  const p1=koProb(res,def,env,1);
  for(let n=1;n<=5;n++){
   const p=koProb(res,def,env,n);
-  if(p>=0.9999) return {n,label:'確定'+n+'発',p,p1,sure:true};
+  if(p>=0.9995) return {n,label:'確定'+n+'発',p:1,p1:p1>=0.9995?1:p1,sure:true};
   if(p>0) return {n,label:'乱数'+n+'発('+(p<0.001?'0.1%未満':(Math.round(p*1000)/10)+'%')+')',p,p1};
  }
  return {n:6,label:'5発以上',p1:0};
@@ -1301,13 +1309,13 @@ function loadParties(){try{const s=localStorage.getItem(LS);if(s){const p=JSON.p
 function saveParties(){try{localStorage.setItem(LS,JSON.stringify(state.parties));}catch(e){}}
 const zr=()=>({A:0,B:0,C:0,D:0,S:0});
 const state={custom:loadCustom(),draft:null,ana:'cmp',spdFilter:'',spdTw:false,judge:'mid',team:null,tab:'match',mode:'single',party:0,meIdx:0,mega:{},oppSp:null,setIdx:0,parties:loadParties(),editParty:0,cmpParty:0,
- c:{weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,wallMe:'',wallOpp:'',twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100}};
+ c:{weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TCOL={'ノーマル':'#9fa19f','ほのお':'#e62829','みず':'#2980ef','でんき':'#fac000','くさ':'#3fa129','こおり':'#3dcef3','かくとう':'#ff8000','どく':'#9141cb','じめん':'#915121','ひこう':'#81b9ef','エスパー':'#ef4179','むし':'#91a119','いわ':'#afa981','ゴースト':'#704170','ドラゴン':'#5060e1','あく':'#624d4e','はがね':'#60a1b8','フェアリー':'#ef70ef'};
 const tb=t=>`<span class="tb" style="background:${TCOL[t]}">${t}</span>`;
-function envFrom(c,mode){return {mode,weatherSel:c.weatherSel,terrainSel:c.terrainSel,crit:c.crit,burn:{me:c.burnMe,opp:c.burnOpp},walls:{me:c.wallMe,opp:c.wallOpp},tailwind:{me:c.twMe,opp:c.twOpp},tr:c.tr,hh:{me:mode==='double'&&c.hhMe,opp:mode==='double'&&c.hhOpp},balloon:{me:!c.popMe,opp:!c.popOpp},disguise:c.disguise,glaive:{me:c.glaiveMe,opp:c.glaiveOpp},hits:c.hits,fainted:c.fainted,ranks:{me:c.rkMe,opp:c.rkOpp},hp:{me:c.hpMe,opp:c.hpOpp}};}
-function defaultEnv(mode){return envFrom({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,wallMe:'',wallOpp:'',twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100},mode);}
+function envFrom(c,mode){return {mode,weatherSel:c.weatherSel,terrainSel:c.terrainSel,crit:c.crit,burn:{me:c.burnMe,opp:c.burnOpp},walls:{me:{ref:c.refMe,light:c.lightMe,veil:c.veilMe},opp:{ref:c.refOpp,light:c.lightOpp,veil:c.veilOpp}},tailwind:{me:c.twMe,opp:c.twOpp},tr:c.tr,hh:{me:mode==='double'&&c.hhMe,opp:mode==='double'&&c.hhOpp},balloon:{me:!c.popMe,opp:!c.popOpp},disguise:c.disguise,glaive:{me:c.glaiveMe,opp:c.glaiveOpp},hits:c.hits,fainted:c.fainted,ranks:{me:c.rkMe,opp:c.rkOpp},hp:{me:c.hpMe,opp:c.hpOpp}};}
+function defaultEnv(mode){return envFrom({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100},mode);}
 const oppPool=()=>OPP[state.mode];
 const curParty=()=>state.parties[state.party];
 const validMon=m=>m&&m.sp&&FORMS[m.sp];
@@ -1495,20 +1503,36 @@ function switchSuggest(oppB,env){
  });
  return best;
 }
+
+// ---------- 場の状態（天気・壁など） ----------
+function renderFieldBar(){
+ const c=state.c; const d=state.mode==='double';
+ const ch=(k,l,v)=>{const on=v===undefined?!!c[k]:c[k]===v;return `<button class="fc ${on?'on':''}" data-act="fld" data-k="${k}"${v!==undefined?` data-v="${v}"`:''}>${l}</button>`;};
+ return `<div class="fbar">
+ <div class="frow"><span class="fl">天気</span>${ch('weatherSel','自動','auto')}${ch('weatherSel','なし','なし')}${ch('weatherSel','☀はれ','はれ')}${ch('weatherSel','☔あめ','あめ')}${ch('weatherSel','すな','すな')}${ch('weatherSel','❄ゆき','ゆき')}</div>
+ <div class="frow"><span class="fl">フィールド</span>${ch('terrainSel','自動','auto')}${ch('terrainSel','なし','なし')}${ch('terrainSel','グラス','グラス')}${ch('terrainSel','サイコ','サイコ')}${ch('terrainSel','エレキ','エレキ')}${ch('terrainSel','ミスト','ミスト')}</div>
+ <div class="frow"><span class="fl">相手側</span>${ch('refOpp','リフレクター')}${ch('lightOpp','ひかりのかべ')}${ch('veilOpp','オーロラベール')}${ch('twOpp','おいかぜ')}${d?ch('hhOpp','てだすけ'):''}</div>
+ <div class="frow"><span class="fl">自分側</span>${ch('refMe','リフレクター')}${ch('lightMe','ひかりのかべ')}${ch('veilMe','オーロラベール')}${ch('twMe','おいかぜ')}${d?ch('hhMe','てだすけ'):''}</div>
+ <div class="frow"><span class="fl">全体</span>${ch('tr','トリックルーム')}</div>
+ <div class="sub">タップでオン・オフ。いくつでも同時にオンにできます（例：リフレクターとひかりのかべ）。</div></div>`;
+}
+function fieldCount(){const c=state.c;return (c.weatherSel!=='auto'?1:0)+(c.terrainSel!=='auto'?1:0)+['refMe','lightMe','veilMe','twMe','hhMe','refOpp','lightOpp','veilOpp','twOpp','hhOpp','tr'].filter(k=>c[k]).length;}
+function fieldSummary(){const c=state.c;const x=[];
+ if(c.weatherSel!=='auto')x.push('天気:'+c.weatherSel);if(c.terrainSel!=='auto')x.push('フィールド:'+c.terrainSel);
+ const w=(s)=>[c['ref'+s]&&'リフレクター',c['light'+s]&&'ひかりのかべ',c['veil'+s]&&'オーロラベール',c['tw'+s]&&'おいかぜ',c['hh'+s]&&'てだすけ'].filter(Boolean);
+ const o=w('Opp'),m=w('Me'); if(o.length)x.push('相手側:'+o.join('・')); if(m.length)x.push('自分側:'+m.join('・')); if(c.tr)x.push('トリックルーム'); return x;}
 function renderConditions(){
  const c=state.c; const d=state.mode==='double';
  const sel=(k,opts)=>`<select data-c="${k}">${opts.map(([v,l])=>`<option value="${v}" ${c[k]===v?'selected':''}>${l}</option>`).join('')}</select>`;
  const ck=(k,l)=>`<label class="tg"><input type="checkbox" data-c="${k}" ${c[k]?'checked':''}> ${l}</label>`;
  const rk=(side)=>['A','B','C','D','S'].map(k=>`<label class="rk">${SKJ[k]}<select data-rk="${side}" data-k="${k}">${[6,5,4,3,2,1,0,-1,-2,-3,-4,-5,-6].map(v=>`<option value="${v}" ${c[side][k]===v?'selected':''}>${v>0?'+':''}${v}</option>`).join('')}</select></label>`).join('');
  const walls=[['','なし'],['リフレクター','リフレクター'],['ひかりのかべ','ひかりのかべ'],['オーロラベール','オーロラベール']];
- const changed=c.weatherSel!=='auto'||c.terrainSel!=='auto'||c.crit||c.burnMe||c.burnOpp||c.wallMe||c.wallOpp||c.twMe||c.twOpp||c.tr||c.hhMe||c.hhOpp||c.popMe||c.popOpp||!c.disguise||c.glaiveMe||c.glaiveOpp||Object.values(c.rkMe).some(Boolean)||Object.values(c.rkOpp).some(Boolean);
- return `<details class="card" ${state.condOpen?'open':''} data-cond="1"><summary><h2 style="display:inline">条件（天気・ランク・壁など）${changed?' <span class="badge">変更あり</span>':''}</h2></summary>
- <div class="grid2"><label>天気 ${sel('weatherSel',[['auto','自動（特性から）'],['なし','なし'],['はれ','はれ'],['あめ','あめ'],['すな','すなあらし'],['ゆき','ゆき']])}</label>
- <label>フィールド ${sel('terrainSel',[['auto','自動（特性から）'],['なし','なし'],['グラス','グラス'],['サイコ','サイコ'],['エレキ','エレキ'],['ミスト','ミスト']])}</label>
- <label>自分側の壁 ${sel('wallMe',walls)}</label><label>相手側の壁 ${sel('wallOpp',walls)}</label>
- <label>スケイルショット等の回数 ${sel('hits',[[2,'2回'],[3,'3回'],[4,'4回'],[5,'5回']])}</label>
+ const changed=c.crit||c.burnMe||c.burnOpp||c.popMe||c.popOpp||!c.disguise||c.glaiveMe||c.glaiveOpp||Object.values(c.rkMe).some(Boolean)||Object.values(c.rkOpp).some(Boolean);
+ const fs=fieldSummary();
+ return `<section class="card"><h2>場の状態（天気・壁・おいかぜ など）${fieldCount()?' <span class="badge">'+fieldCount()+'個オン</span>':''}</h2>${renderFieldBar()}</section><details class="card" ${state.condOpen?'open':''} data-cond="1"><summary><h2 style="display:inline">そのほかの条件（ランク・急所・やけど など）${changed?' <span class="badge">変更あり</span>':''}</h2></summary>
+ <div class="grid2"> <label>スケイルショット等の回数 ${sel('hits',[[2,'2回'],[3,'3回'],[4,'4回'],[5,'5回']])}</label>
  <label>おはかまいり：相手の倒れた味方 ${sel('fainted',[[0,'0体'],[1,'1体'],[2,'2体'],[3,'3体']])}</label></div>
- <div class="tgs">${ck('crit','急所に当たる')}${ck('burnMe','自分がやけど')}${ck('burnOpp','相手がやけど')}${ck('twMe','自分側おいかぜ')}${ck('twOpp','相手側おいかぜ')}${ck('tr','トリックルーム')}${d?ck('hhMe','自分にてだすけ')+ck('hhOpp','相手にてだすけ'):''}${ck('popMe','自分のふうせん割れた')}${ck('disguise','相手のばけのかわ有効')}${ck('glaiveOpp','相手がきょけんとつげき後')}${ck('glaiveMe','自分がきょけんとつげき後')}</div>
+ <div class="tgs">${ck('crit','急所に当たる')}${ck('burnMe','自分がやけど')}${ck('burnOpp','相手がやけど')}${ck('popMe','自分のふうせん割れた')}${ck('disguise','相手のばけのかわ有効')}${ck('glaiveOpp','相手がきょけんとつげき後')}${ck('glaiveMe','自分がきょけんとつげき後')}</div>
  <div class="rkw"><div><b>自分のランク</b>${rk('rkMe')}</div><div><b>相手のランク</b>${rk('rkOpp')}</div></div>
  <div class="sub">いかくを受けたら「こうげき -1」にしてください。</div>
  <button class="btn sm" data-act="resetC">条件をリセット</button></details>`;
@@ -1672,7 +1696,7 @@ function optionsFor(meM,mi,useMega,oppSp,oHp,myHp,bench,pi,env0){
 }
 function renderBattle(A,pool,mg){
  const T=state.team; const B=bState(); const pi=A.pi; const N=A.N; const nAct=state.mode==='single'?1:2;
- const env0=defaultEnv(state.mode);
+ const env0=envFrom(state.c,state.mode);
  B.myAct=(B.myAct||[]).filter(i=>pool.includes(i)&&!B.myDown[i]).slice(0,nAct);
  const seenOpp=A.opps.filter(o=>!B.oppDown[o.j]);
  B.oppAct=(B.oppAct||[]).filter(j=>seenOpp.some(o=>o.j===j)).slice(0,nAct);
@@ -1685,6 +1709,8 @@ function renderBattle(A,pool,mg){
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
   h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}</div>`;});
  h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんしをリセット</button>`;
+ const fs=fieldSummary();
+ h+=`<details class="fdet" ${state.fieldOpen?'open':''} data-fopen="1"><summary><b>場の状態</b>（天気・壁・おいかぜ など）${fs.length?'：<span class="g">'+esc(fs.join('／'))+'</span>':'：なし'}</summary>${renderFieldBar()}</details>`;
  if(!B.myAct.length||!B.oppAct.length){h+=`<div class="adv warn">自分と相手の場のポケモンを選ぶと、おすすめの行動が出ます。</div></section>`;return h;}
  h+=`<h3>おすすめの行動</h3>`;
  B.myAct.forEach(mi=>{
@@ -1847,6 +1873,7 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
+ <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
  <li><b>共有</b>：編集画面の「パーティーを友達と共有」で、パーティーをコードにして送ったり、もらったコードを読み込んだりできます。</li>
  <li><b>編集</b>：パーティーの持ち物・性格・能力ポイント・技を変えられます。</li>
@@ -1869,7 +1896,7 @@ document.addEventListener('click',e=>{
  else if(a==='me'){state.meIdx=+i;state.c.hpMe=100;}
  else if(a==='set'){state.setIdx=i==='all'?'all':+i;}
  else if(a==='hp'){state.c[t.dataset.k]=+t.dataset.v;}
- else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,wallMe:'',wallOpp:'',twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
+ else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
  else if(a==='pick'){const v=t.dataset.v;
   if(t.dataset.kind==='opp'){state.oppSp=v;state.setIdx=0;state.c.hpOpp=100;state.draft=null;}
   else if(t.dataset.kind==='team'){state.team.opp[+i]=v;saveTeam();}
@@ -1890,6 +1917,7 @@ document.addEventListener('click',e=>{
  else if(a==='cdCancel'){state.draft=null;}
  else if(a==='cdDelete'){if(state.custom[state.mode])delete state.custom[state.mode][state.oppSp];saveCustom();state.draft=null;state.setIdx=0;teamCache={};}
  else if(a==='cdSave'){const d=state.draft;(state.custom[state.mode]=state.custom[state.mode]||{})[state.oppSp]={form:d.form,nature:d.nature,pts:d.pts,item:d.item,ab:d.ab||null,moves:d.moves.map(x=>x.trim()).filter(Boolean)};saveCustom();state.draft=null;state.setIdx=setsFor(state.oppSp).length-1;teamCache={};}
+ else if(a==='fld'){const k=t.dataset.k;if(t.dataset.v!==undefined)state.c[k]=t.dataset.v;else state.c[k]=!state.c[k];teamCache={};}
  else if(a==='megaPick'){state.team.megaPick=+i;saveTeam();}
  else if(a==='bact'){const B=bState();const n=state.mode==='single'?1:2;const k=t.dataset.kind==='me'?'myAct':'oppAct';const v=+i;
   if(B[k].includes(v))B[k]=B[k].filter(x=>x!==v);else{B[k].push(v);if(B[k].length>n)B[k].shift();}
@@ -1907,7 +1935,7 @@ document.addEventListener('click',e=>{
  else return;
  render();
 });
-document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;if(e.target.dataset&&e.target.dataset.fopen)state.fieldOpen=e.target.open;},true);
 function onInput(e){
  const t=e.target;
  if(t.dataset.seen!=null&&e.type==='change'){state.team.seen[+t.dataset.seen]=t.checked?1:0;saveTeam();render();return;}

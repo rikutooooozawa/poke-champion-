@@ -550,8 +550,8 @@ function calc(att,def,mvName,env){
   if(crit) base=Math.floor(base*(aAb==='スナイパー'?2.25:1.5));
   const stab=(att.types.includes(type)||aAb==='へんげんじざい'||aAb==='リベロ')?(aAb==='てきおうりょく'?2:1.5):1;
   let fm=1;
-  const wall=env.walls[def.side];
-  if(!crit&&wall&&(wall==='オーロラベール'||(wall==='リフレクター'&&physical)||(wall==='ひかりのかべ'&&!physical))) fm*=(env.mode==='double'?2732/4096:0.5);
+  const W=env.walls[def.side]||{};
+  if(!crit&&(W.veil||(W.ref&&physical)||(W.light&&!physical))) fm*=(env.mode==='double'?2732/4096:0.5);
   if((dAb==='マルチスケイル'||dAb==='ファントムガード')&&env.hp[def.side]>=100) fm*=0.5;
   if(dAb==='もふもふ'&&mv.c) fm*=0.5;
   if(dAb==='もふもふ'&&type==='ほのお') fm*=2;
@@ -626,7 +626,7 @@ function koInfo(res,def,env){
  const p1=koProb(res,def,env,1);
  for(let n=1;n<=5;n++){
   const p=koProb(res,def,env,n);
-  if(p>=0.9999) return {n,label:'確定'+n+'発',p,p1,sure:true};
+  if(p>=0.9995) return {n,label:'確定'+n+'発',p:1,p1:p1>=0.9995?1:p1,sure:true};
   if(p>0) return {n,label:'乱数'+n+'発('+(p<0.001?'0.1%未満':(Math.round(p*1000)/10)+'%')+')',p,p1};
  }
  return {n:6,label:'5発以上',p1:0};
