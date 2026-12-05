@@ -3,14 +3,13 @@ const LS='pchamp_parties_v1';
 function loadParties(){try{const s=localStorage.getItem(LS);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length===3)return p;}}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_PARTIES));}
 function saveParties(){try{localStorage.setItem(LS,JSON.stringify(state.parties));}catch(e){}}
 const zr=()=>({A:0,B:0,C:0,D:0,S:0});
-const state={custom:loadCustom(),draft:null,ana:'cmp',spdFilter:'',spdTw:false,judge:'mid',team:null,tab:'match',mode:'single',party:0,meIdx:0,mega:{},oppSp:null,setIdx:0,parties:loadParties(),editParty:0,cmpParty:0,
+const state={logs:[],custom:loadCustom(),draft:null,ana:'cmp',spdFilter:'',spdTw:false,judge:'mid',team:null,tab:'match',mode:'single',party:0,meIdx:0,mega:{},oppSp:null,setIdx:0,parties:loadParties(),editParty:0,cmpParty:0,
  c:{weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TCOL={'ノーマル':'#9fa19f','ほのお':'#e62829','みず':'#2980ef','でんき':'#fac000','くさ':'#3fa129','こおり':'#3dcef3','かくとう':'#ff8000','どく':'#9141cb','じめん':'#915121','ひこう':'#81b9ef','エスパー':'#ef4179','むし':'#91a119','いわ':'#afa981','ゴースト':'#704170','ドラゴン':'#5060e1','あく':'#624d4e','はがね':'#60a1b8','フェアリー':'#ef70ef'};
 const tb=t=>`<span class="tb" style="background:${TCOL[t]}">${t}</span>`;
-function monIcon(sp){const f=FORMS[sp];if(!f)return '';const t=f.t;const c1=TCOL[t[0]]||'#999',c2=TCOL[t[1]||t[0]]||c1;const base=String(sp).replace(/^メガ/,'');const ch=base.charAt(0);return `<span class="mi${f.mega?' mg':''}" style="background:linear-gradient(135deg,${c1} 50%,${c2} 50%)" title="${esc(sp)}（${t.join('・')}）">${esc(ch)}</span>`;}
-const nm=sp=>`${monIcon(sp)}${esc(sp)}`;
+
 function envFrom(c,mode){return {mode,weatherSel:c.weatherSel,terrainSel:c.terrainSel,crit:c.crit,burn:{me:c.burnMe,opp:c.burnOpp},walls:{me:{ref:c.refMe,light:c.lightMe,veil:c.veilMe},opp:{ref:c.refOpp,light:c.lightOpp,veil:c.veilOpp}},tailwind:{me:c.twMe,opp:c.twOpp},tr:c.tr,hh:{me:mode==='double'&&c.hhMe,opp:mode==='double'&&c.hhOpp},balloon:{me:!c.popMe,opp:!c.popOpp},disguise:c.disguise,glaive:{me:c.glaiveMe,opp:c.glaiveOpp},hits:c.hits,fainted:c.fainted,ranks:{me:c.rkMe,opp:c.rkOpp},hp:{me:c.hpMe,opp:c.hpOpp}};}
 function defaultEnv(mode){return envFrom({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr(),hpMe:100,hpOpp:100},mode);}
 const oppPool=()=>OPP[state.mode];
@@ -35,7 +34,7 @@ function pickList(kind,q,i){
  else list=list.filter(n=>kata(n).includes(k)).sort((a,b)=>(kata(a).startsWith(k)?0:1)-(kata(b).startsWith(k)?0:1)||(pool[a]?0:1)-(pool[b]?0:1));
  if(!list.length) return `<div class="pe">${k?'見つかりません':''}</div>`;
  const more=list.length>40; list=list.slice(0,40);
- return list.map(n=>{const f=FORMS[n];return `<button class="pi" data-act="pick" data-kind="${kind}" ${i!=null?`data-i="${i}"`:''} data-v="${esc(n)}"><span>${nm(n)}</span>${f.t.map(tb).join('')}${kind!=='ed'&&pool[n]?' <span class="tag">型あり</span>':''}</button>`;}).join('')+(kind==='team'?`<button class="pi" data-act="pick" data-kind="team" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(kind==='ed'?`<button class="pi" data-act="pick" data-kind="ed" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(more?'<div class="pe">もっと文字を入れると絞り込めます</div>':'');
+ return list.map(n=>{const f=FORMS[n];return `<button class="pi" data-act="pick" data-kind="${kind}" ${i!=null?`data-i="${i}"`:''} data-v="${esc(n)}"><span>${esc(n)}</span>${f.t.map(tb).join('')}${kind!=='ed'&&pool[n]?' <span class="tag">型あり</span>':''}</button>`;}).join('')+(kind==='team'?`<button class="pi" data-act="pick" data-kind="team" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(kind==='ed'?`<button class="pi" data-act="pick" data-kind="ed" data-i="${i}" data-v=""><span>（空きにする）</span></button>`:'')+(more?'<div class="pe">もっと文字を入れると絞り込めます</div>':'');
 }
 function saveView(){try{localStorage.setItem('pchamp_view',JSON.stringify({tab:state.tab,mode:state.mode,party:state.party,meIdx:state.meIdx,oppSp:state.oppSp,ana:state.ana}));}catch(e){}}
 function loadView(){try{const v=JSON.parse(localStorage.getItem('pchamp_view')||'null');if(v){['tab','mode','ana'].forEach(k=>{if(typeof v[k]==='string')state[k]=v[k];});if(v.party>=0&&v.party<3)state.party=v.party;if(v.meIdx>=0&&v.meIdx<6)state.meIdx=v.meIdx;if(v.oppSp&&FORMS[v.oppSp])state.oppSp=v.oppSp;}}catch(e){}}
@@ -58,7 +57,26 @@ const LSC='pchamp_custom_v1';
 function loadCustom(){try{const s=localStorage.getItem(LSC);if(s)return JSON.parse(s)||{};}catch(e){}return {};}
 function saveCustom(){try{localStorage.setItem(LSC,JSON.stringify(state.custom));}catch(e){}}
 function customOf(sp){const c=(state.custom[state.mode]||{})[sp];return c&&FORMS[c.form]?c:null;}
-function setsFor(sp){const base=getSets(sp,state.mode);const c=customOf(sp);return c?[...base,Object.assign({},c,{label:'★自分で作った型',ptsKey:'調整',custom:1})]:base;}
+const MEGA_BASE={};Object.keys(MEGA_OF).forEach(b=>MEGA_OF[b].forEach(m=>{MEGA_BASE[m.form]=b;}));
+function oppAt(j){const T=state.team;const sp=T.opp[j];const m=(T.oppMega||{})[j];return m&&(MEGA_OF[sp]||[]).some(x=>x.form===m)?m:sp;}
+function megaBtns(j){const T=state.team;const sp=T.opp[j];const ms=MEGA_OF[sp]||[];if(!ms.length)return '';const cur=(T.oppMega||{})[j]||'';
+ return `<div class="mgb">${ms.map(m=>{const lab=ms.length>1?m.form.replace(sp,'').replace('メガ',''):'';return `<button class="${cur===m.form?'on':''}" data-act="oppMega" data-i="${j}" data-v="${esc(m.form)}">${cur===m.form?'✔ ':''}メガ${esc(lab)}</button>`;}).join('')}</div>`;}
+// ---------- 対戦記録（学習） ----------
+const LSL='pchamp_logs_v1';
+function loadLogs(){try{const s=localStorage.getItem(LSL);const a=s?JSON.parse(s):[];return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveLogs(){try{localStorage.setItem(LSL,JSON.stringify(state.logs));}catch(e){}logCache=null;}
+let logCache=null;
+const baseOf=sp=>MEGA_BASE[sp]||sp;
+function logStats(mode){if(logCache&&logCache.mode===mode)return logCache.s;const s={};
+ (state.logs||[]).filter(g=>g.mode===mode).forEach(g=>{g.opp.forEach((sp,j)=>{if(!sp)return;const o=s[sp]=s[sp]||{shown:0,picked:0,mega:{},m:{},i:{}};o.shown++;if(g.picked.includes(j))o.picked++;const mg=(g.mega||{})[j];if(mg)o.mega[mg]=(o.mega[mg]||0)+1;
+  const r=(g.rev||{})[j];if(r){(r.m||[]).forEach(x=>{o.m[x]=(o.m[x]||0)+1;});(r.i||[]).forEach(x=>{o.i[x]=(o.i[x]||0)+1;});}});});
+ logCache={mode,s};return s;}
+function logOrder(sp,sets){const L=logStats(state.mode)[baseOf(sp)];if(!L||sets.length<2)return sets;
+ const sc=x=>(x.moves||[]).reduce((a,m)=>a+(L.m[m]||0),0)+(L.i[x.item]||0)*2+(x.form&&L.mega[x.form]||0)*3;
+ const arr=sets.map((x,k)=>({x,k,v:sc(x)}));if(!arr.some(a=>a.v>0))return sets;
+ arr.sort((a,b)=>b.v-a.v||a.k-b.k);return arr.map((a,n)=>n===0?Object.assign({},a.x,{label:'📒'+a.x.label}):a.x);}
+function setsFor(sp){let base=getSets(sp,state.mode);
+ if(FORMS[sp]&&FORMS[sp].mega&&MEGA_BASE[sp]){const f=getSets(MEGA_BASE[sp],state.mode).filter(s=>s.form===sp);if(f.length&&!OPP[state.mode][sp])base=f;}base=logOrder(sp,base);const c=customOf(sp);return c?[...base,Object.assign({},c,{label:'★自分で作った型',ptsKey:'調整',custom:1})]:base;}
 function formsOf(sp){const base=FORMS[sp]&&FORMS[sp].mega?null:sp;const list=[sp];(MEGA_OF[sp]||[]).forEach(m=>list.push(m.form));return [...new Set(list)];}
 function renderCustomEditor(){
  const d=state.draft; if(!d) return '';
@@ -89,15 +107,15 @@ function renderMatch(){
  if(state.meIdx<0){return `<section class="card"><h2>自分のポケモン ${psel}</h2><p>このパーティーにはまだポケモンがいません。「編集」タブで登録してください。</p></section>`;}
  const me=meBattler(state.party,state.meIdx); const c=state.c;
  const meMon=mons[state.meIdx]; const hasStone=STONES[meMon.item]&&STONES[meMon.item][0].includes(meMon.sp);
- h+=`<section class="card"><h2 class="hrow">自分のポケモン ${psel}</h2><div class="chips">${mons.map((m,i)=>validMon(m)?`<button class="chip ${i===state.meIdx?'on':''}" data-act="me" data-i="${i}">${nm(m.sp)}</button>`:'').join('')}</div>
- <div class="mon"><div class="mn">${nm(me.form)} ${me.types.map(tb).join('')}</div>
+ h+=`<section class="card"><h2 class="hrow">自分のポケモン ${psel}</h2><div class="chips">${mons.map((m,i)=>validMon(m)?`<button class="chip ${i===state.meIdx?'on':''}" data-act="me" data-i="${i}">${esc(m.sp)}</button>`:'').join('')}</div>
+ <div class="mon"><div class="mn">${esc(me.form)} ${me.types.map(tb).join('')}</div>
  <div class="sub">${esc(me.nature)}／${esc(me.ability)}／${esc(meMon.item)}<br><b>${statLine(me.stats)}</b>（${ptsLine(meMon.pts)}）</div>
  ${hasStone?`<label class="tg"><input type="checkbox" data-mega="1" ${megaOn(state.party,state.meIdx)?'checked':''}> メガシンカする（1試合1体まで）</label>`:''}
  ${hpSlider('hpMe','自分の残りHP',c.hpMe,me)}</div></section>`;
  // 相手
-const teamOpp=(state.team&&state.team.opp||[]).filter(s=>s&&FORMS[s]);
+const teamOpp=(state.team&&state.team.opp||[]).map((s,j)=>s&&FORMS[s]?oppAt(j):'').filter(Boolean);
  h+=`<section class="card"><h2>相手のポケモン <small>（${state.mode==='single'?'シングル':'ダブル'}でよく見る型）</small></h2>
- ${teamOpp.length?`<div class="sub">登録した相手のパーティー</div><div class="chips">${teamOpp.map(s=>`<button class="chip ${s===state.oppSp?'on':''}" data-act="pick" data-kind="opp" data-v="${esc(s)}">${nm(s)}</button>`).join('')}</div>`:''}<div class="pick"><div class="cur">選択中：<b>${nm(state.oppSp)}</b>${pool[state.oppSp]?' <span class="tag">型あり</span>':''}</div><input class="big" data-search="opp" placeholder="🔍 名前を入力して探す（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>
+ ${teamOpp.length?`<div class="sub">登録した相手のパーティー</div><div class="chips">${teamOpp.map(s=>`<button class="chip ${s===state.oppSp?'on':''}" data-act="pick" data-kind="opp" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}<div class="pick"><div class="cur">選択中：<b>${esc(state.oppSp)}</b>${pool[state.oppSp]?' <span class="tag">型あり</span>':''}</div><input class="big" data-search="opp" placeholder="🔍 名前を入力して探す（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>
  <div class="chips">${sets.map((s,i)=>`<button class="chip ${state.setIdx===i?'on':''}" data-act="set" data-i="${i}">${esc(s.label)}</button>`).join('')}${sets.length>1?`<button class="chip ${state.setIdx==='all'?'on':''}" data-act="set" data-i="all">全部の型</button>`:''}<button class="chip add" data-act="cdOpen">✎ 型を自分で作る</button></div>${renderCustomEditor()}`;
  const showSets=state.setIdx==='all'?sets.map((s,i)=>[i,s]):[[state.setIdx,sets[state.setIdx]]];
  const opps=showSets.map(([i,s])=>({i,s,b:oppBattler(state.oppSp,s)}));
@@ -268,14 +286,14 @@ function combos(arr,k){const out=[];const rec=(st,cur)=>{if(cur.length===k){out.
 function teamAnalysis(){
  const pi=state.party; const mons=state.parties[pi].mons; const T=state.team;
  const myIdx=mons.map((m,i)=>validMon(m)?i:-1).filter(i=>i>=0);
- const opps=T.opp.map((sp,j)=>({sp,j})).filter(o=>o.sp&&FORMS[o.sp]);
+ const opps=T.opp.map((sp,j)=>({sp:sp&&FORMS[sp]?oppAt(j):sp,j})).filter(o=>o.sp&&FORMS[o.sp]);
  const N=pickN();
  if(!myIdx.length||!opps.length) return null;
  // 評価表
  const ev={}; myIdx.forEach(i=>{ev[i]={};opps.forEach(o=>{const cv=r=>r?{mine:aggMine(r.ms),theirs:aggTheirs(r.ts)}:null;ev[i][o.j]={n:cv(pairEval(pi,i,false,o.sp)),m:hasStoneMon(mons[i])?cv(pairEval(pi,i,true,o.sp)):null};});});
  const best=(i,j,mega)=>{const e=ev[i][j];return (mega&&e.m)?e.m:e.n;};
  // 相手の選出予想：自分の6匹（メガは有利な方）への有利度
- const oppRank=opps.map(o=>{let sc=0,beat=0;myIdx.forEach(i=>{const e=ev[i][o.j];const th=Math.min(e.n.theirs,e.m?e.m.theirs:9);const mine=Math.max(e.n.mine,e.m?e.m.mine:-1);sc+=th-mine*0.5;if(th>=2)beat++;});return {...o,sc:sc+(T.seen[o.j]?100:0),beat};}).sort((a,b)=>b.sc-a.sc);
+ const oppRank=opps.map(o=>{let sc=0,beat=0;myIdx.forEach(i=>{const e=ev[i][o.j];const th=Math.min(e.n.theirs,e.m?e.m.theirs:9);const mine=Math.max(e.n.mine,e.m?e.m.mine:-1);sc+=th-mine*0.5;if(th>=2)beat++;});const L=logStats(state.mode)[baseOf(o.sp)];const rate=L&&L.shown>=2?L.picked/L.shown:null;if(rate!=null)sc+=(rate-0.5)*4;return {...o,sc:sc+(T.seen[o.j]?100:0),beat,rate,lshown:L?L.shown:0};}).sort((a,b)=>b.sc-a.sc);
  const pred=oppRank.slice(0,Math.min(N,opps.length));
  // 自分の選出：組み合わせ×メガの選び方
  const forced=myIdx.filter(i=>T.mine[i]);
@@ -305,10 +323,10 @@ function renderTeam(){
  let h=`<section class="card"><h2>パーティー</h2>${partyChips(state.party,'party')}<div class="sub">${state.mode==='single'?'シングル：6匹から3匹':'ダブル：6匹から4匹'}を選ぶ前提で考えます（上のボタンで切替）。</div>${judgeBar()}</section>`;
  {const nOpp=T.opp.filter(s=>s&&FORMS[s]).length;const nMine=(T.mine||[]).filter(Boolean).length;const st=[nOpp>0,nMine>=N,!!(T.bt&&(T.bt.myAct||[]).length&&(T.bt.oppAct||[]).length)];
   h+=`<div class="steps">${['①相手を入力','②出した'+N+'匹','③場の'+(state.mode==='single'?'1':'2')+'匹'].map((x,k)=>`<span class="${st[k]?'done':(k===st.indexOf(false)?'now':'')}">${st[k]?'✔ ':''}${x}</span>`).join('')}</div>`;}
- h+=`<section class="card"><h2>相手のパーティー（見せ合いの6匹）</h2><div class="sub">名前を入れて登録。試合中に出てきたら「出た」にチェックすると予想に反映されます。</div>`;
+ h+=`<section class="card"><h2>相手のパーティー（見せ合いの6匹）</h2><div class="sub">名前を入れて登録（メガシンカ前の名前でOK）。メガシンカしたら「メガ」ボタンを押すと、メガ後の能力と型に切り替わります。試合中に出てきたら「出た」にチェックすると予想に反映されます。</div>`;
  for(let j=0;j<6;j++){
   const sp=T.opp[j];
-  h+=`<div class="trow"><span class="no">${sp&&FORMS[sp]?monIcon(sp):j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div>${sp&&!FORMS[sp]?'<div class="sub r">⚠ 未対応の名前です</div>':''}<label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label></div>`;
+  h+=`<div class="trow"><span class="no">${j+1}</span><div class="pick grow"><input data-search="team" data-i="${j}" placeholder="🔍 相手${j+1}匹目" value="${esc(sp||'')}" autocomplete="off"><div class="plist"></div></div>${sp&&!FORMS[sp]?'<div class="sub r">⚠ 未対応の名前です</div>':''}<label class="tg sm"><input type="checkbox" data-seen="${j}" ${T.seen[j]?'checked':''}>出た</label>${megaBtns(j)}</div>`;
  }
  h+=`<button class="btn sm" data-act="clearTeam">相手をクリア</button></section>`;
  const A=teamAnalysis();
@@ -317,21 +335,21 @@ function renderTeam(){
  // 相手の選出予想
  h+=`<section class="card hl"><h2>相手の選出予想（${A.pred.length}匹）</h2>`;
  A.oppRank.forEach((o,r)=>{const inP=r<A.pred.length;
-  h+=`<div class="adv ${inP?'warn':''}">${inP?'<b>◆ 出てきそう</b>':'<span class="sub">控えかも</span>'}　${nm(o.sp)}${T.seen[o.j]?' <span class="tag">出た</span>':''}<br><small>あなたのパーティーのうち ${o.beat}匹に有利</small></div>`;});
- h+=`<div class="sub">「あなたのパーティーに強いポケモンほど選ばれやすい」として予想しています。</div></section>`;
+  h+=`<div class="adv ${inP?'warn':''}">${inP?'<b>◆ 出てきそう</b>':'<span class="sub">控えかも</span>'}　${esc(o.sp)}${T.seen[o.j]?' <span class="tag">出た</span>':''}<br><small>あなたのパーティーのうち ${o.beat}匹に有利${o.rate!=null?`／📒記録で選出率${Math.round(o.rate*100)}%（${o.lshown}戦）`:''}</small></div>`;});
+ h+=`<div class="sub">「あなたのパーティーに強いポケモンほど選ばれやすい」に加えて、📒対戦記録（同じポケモンを2回以上見たとき）の選出率も使って予想しています。</div></section>`;
  // おすすめ選出
  const top=A.top;
  if(top){
-  h+=`<section class="card hl"><h2>おすすめ選出</h2><div class="chips">${top.c.map(i=>`<span class="chip on">${A.lead.includes(i)?'先発 ':''}${nm(monName(pi,i,i===top.mg))}</span>`).join('')}</div>`;
+  h+=`<section class="card hl"><h2>おすすめ選出</h2><div class="chips">${top.c.map(i=>`<span class="chip on">${A.lead.includes(i)?'先発 ':''}${esc(monName(pi,i,i===top.mg))}</span>`).join('')}</div>`;
   if(top.mg>=0) h+=`<div class="adv ok">メガシンカは <b>${esc(A.mons[top.mg].sp)}</b> がおすすめ</div>`;
   h+=`<div class="adv ok">先発：<b>${A.lead.map(i=>esc(monName(pi,i,i===top.mg))).join('・')}</b></div>`;
   h+=`<h3>予想される相手への担当</h3>`;
-  A.pred.forEach(o=>{const a=top.assign[o.j];h+=`<div class="adv ${a.s>=2?'ok':a.s===1?'warn':'bad'}">${nm(o.sp)} → <b>${nm(monName(pi,a.i,a.i===top.mg))}</b> ${SYM[a.s]}</div>`;});
+  A.pred.forEach(o=>{const a=top.assign[o.j];h+=`<div class="adv ${a.s>=2?'ok':a.s===1?'warn':'bad'}">${esc(o.sp)} → <b>${esc(monName(pi,a.i,a.i===top.mg))}</b> ${SYM[a.s]}</div>`;});
   if(A.alt) h+=`<div class="sub">別の候補：${A.alt.c.map(i=>esc(monName(pi,i,i===A.alt.mg))).join('・')}</div>`;
   h+=`</section>`;
  }
  // 自分の選出登録 → 対面ごとの出すべきポケモン
- h+=`<section class="card"><h2>自分の選出を登録</h2><div class="sub">実際に選んだポケモンにチェック（チェックすると、それを入れた選出で再計算します）。</div><div class="chips">${A.myIdx.map(i=>`<label class="chip ${T.mine[i]?'on':''}"><input type="checkbox" data-mine="${i}" ${T.mine[i]?'checked':''} style="display:none">${nm(A.mons[i].sp)}</label>`).join('')}</div>`;
+ h+=`<section class="card"><h2>自分の選出を登録</h2><div class="sub">実際に選んだポケモンにチェック（チェックすると、それを入れた選出で再計算します）。</div><div class="chips">${A.myIdx.map(i=>`<label class="chip ${T.mine[i]?'on':''}"><input type="checkbox" data-mine="${i}" ${T.mine[i]?'checked':''} style="display:none">${esc(A.mons[i].sp)}</label>`).join('')}</div>`;
  const chosen=A.myIdx.filter(i=>T.mine[i]); const full=chosen.length===A.N; const pool=full?chosen:(top?top.c:A.myIdx);
  if(!full) h+=`<div class="adv warn">実際に出した${A.N}匹をタップして選んでください（今 ${chosen.length}/${A.N}匹）。${A.N}匹そろうと、その${A.N}匹だけで試合中の行動を出します。${chosen.length?'足りない分はおすすめで補って表示しています。':''}</div>`;
  const stoneIn=pool.filter(i=>hasStoneMon(A.mons[i]));
@@ -343,19 +361,22 @@ function renderTeam(){
  A.opps.forEach(o=>{
   const arr=pool.map(i=>({i,e:A.best(i,o.j,i===mg)})).sort((x,y)=>(y.e.mine-x.e.mine)||(x.e.theirs-y.e.theirs));
   const b=arr[0]; const bad=arr.filter(x=>x.e.theirs>=2).map(x=>monName(pi,x.i,x.i===mg));
-  h+=`<div class="adv ${b.e.mine>=2?'ok':b.e.mine===1?'warn':'bad'}" data-act="goMatch" data-p="${pi}" data-m="${b.i}" data-sp="${esc(o.sp)}">${nm(o.sp)} → <b>${nm(monName(pi,b.i,b.i===mg))}</b> ${SYM[b.e.mine]}${bad.length?`<br><small>出すと危ない：${bad.map(esc).join('・')}</small>`:''}</div>`;});
+  h+=`<div class="adv ${b.e.mine>=2?'ok':b.e.mine===1?'warn':'bad'}" data-act="goMatch" data-p="${pi}" data-m="${b.i}" data-sp="${esc(o.sp)}">${esc(o.sp)} → <b>${esc(monName(pi,b.i,b.i===mg))}</b> ${SYM[b.e.mine]}${bad.length?`<br><small>出すと危ない：${bad.map(esc).join('・')}</small>`:''}</div>`;});
  h+=`<div class="sub">タップすると対面の詳しい計算に移動します。</div></section>`;
+ h+=renderSaveLog(A);
  // 相性表
  h+=`<section class="card"><h2>相性表（自分目線）</h2><div class="tw"><table class="cmp sm"><tr><th>相手</th>${A.myIdx.map(i=>`<th>${esc(A.mons[i].sp)}</th>`).join('')}</tr>`;
- A.opps.forEach(o=>{h+=`<tr><td class="nm">${nm(o.sp)}</td>${A.myIdx.map(i=>{const s=A.best(i,o.j,hasStoneMon(A.mons[i])).mine;return `<td class="s${s}" data-act="goMatch" data-p="${pi}" data-m="${i}" data-sp="${esc(o.sp)}">${SYM[s]}</td>`;}).join('')}</tr>`;});
+ A.opps.forEach(o=>{h+=`<tr><td class="nm">${esc(o.sp)}</td>${A.myIdx.map(i=>{const s=A.best(i,o.j,hasStoneMon(A.mons[i])).mine;return `<td class="s${s}" data-act="goMatch" data-p="${pi}" data-m="${i}" data-sp="${esc(o.sp)}">${SYM[s]}</td>`;}).join('')}</tr>`;});
  h+=`</table></div><div class="sub">メガストーン持ちはメガシンカ後で表示。判定は「${JUDGE[state.judge]}」です。</div></section>`;
  return h;
 }
 
 
 
+function renderSaveLog(A){const T=state.team;const B=T.bt||{};const rv=Object.values(B.rev||{}).reduce((a,r)=>a+r.m.length+r.i.length,0);
+ return `<section class="card"><h2>📒 この試合を記録する</h2><div class="sub">試合が終わったら押してください。相手の6匹・選出（「出た」やナビで選んだポケモン）・メガ・見えた技/持ち物（今 ${rv}件）を記録して、次から選出予想と型の並び順に使います。記録はこの端末の中だけに保存されます。</div><div class="chips"><button class="chip win" data-act="saveLog" data-v="win">勝ちで記録</button><button class="chip lose" data-act="saveLog" data-v="lose">負けで記録</button><button class="chip" data-act="saveLog" data-v="">勝敗なしで記録</button></div><div class="sub">記録すると相手の入力と試合中ナビはリセットされます。記録の確認は「分析」→「対戦記録」。</div></section>`;}
 // ---------- 試合中の行動ナビ ----------
-function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i])return s[k.i];}const c=s.find(x=>x.custom);return c||s[0];}
+function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i])return s[k.i];}const c=s.find(x=>x.custom);if(c)return c;if(j!=null&&!(FORMS[sp]&&FORMS[sp].mega)){const nm0=s.find(x=>!(x.form&&FORMS[x.form]&&FORMS[x.form].mega));if(nm0)return nm0;const b0=s[0];if(b0&&b0.form&&FORMS[b0.form]&&FORMS[b0.form].mega)return Object.assign({},b0,{form:sp,label:'メガ前・'+b0.label});}return s[0];}
 function setSel(sp,j){const s=setsFor(sp);if(s.length<2)return '';const B=bState();const k=(B.oppSet||{})[j];const cur=k&&k.sp===sp?k.i:-1;
  const mv=[...new Set(s.flatMap(x=>x.moves||[]))].sort();const it=[...new Set(s.map(x=>x.item).filter(x=>x&&x!=='なし'))];
  const shown=oppSetForNav(sp,j);
@@ -423,10 +444,10 @@ function renderBattle(A,pool,mg){
  let h=`<section class="card hl"><h2>試合中の行動ナビ</h2><div class="sub">場に出ているポケモンをタップして選び、HPが減ったらボタンで合わせてください。選んだ${N}匹の中から、今一番いい行動を出します。</div>`;
  h+=`<h3>自分（場に出ているのを${nAct}匹タップ）</h3>`;
  pool.forEach(i=>{const down=!!B.myDown[i];const on=B.myAct.includes(i);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${nm(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="me" data-i="${i}">${on?'▶ ':''}${esc(monName(pi,i,i===mg))}</button>${hpCtl('me',i,myHp(i),down)}${statSel('me',i,(B.myStat||{})[i])}${i===mg&&hasStoneMon(A.mons[i])?'':itemBtn('me',i,A.mons[i].item,(B.myUsed||{})[i])}</div>`;});
  h+=`<h3>相手（場に出ているのを${nAct}匹タップ）</h3>`;
  A.opps.forEach(o=>{const down=!!B.oppDown[o.j];const on=B.oppAct.includes(o.j);
-  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${nm(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${setSel(o.sp,o.j)}</div>`;});
+  h+=`<div class="brow ${on?'act':''} ${down?'down':''}"><button class="bn" data-act="bact" data-kind="opp" data-i="${o.j}">${on?'▶ ':''}${esc(o.sp)}</button>${hpCtl('opp',o.j,oHp(o.j),down)}${statSel('opp',o.j,(B.oppStat||{})[o.j])}${itemBtn('opp',o.j,oppSetForNav(o.sp,o.j).item,(B.oppUsed||{})[o.j])}${megaBtns(o.j)}${setSel(o.sp,o.j)}</div>`;});
  h+=`<button class="btn sm2 gray" data-act="bReset">HP・ひんし・持ち物・状態異常をリセット</button>`;
  h+=`<div class="rkbox"><b>能力変化（場のポケモン）</b>${rankRow('rkMe','自分')}${rankRow('rkOpp','相手')}<div class="sub">つるぎのまい・いかく などで変わったら＋−で合わせてください。交代すると0に戻ります。</div></div>`;
  const fs=fieldSummary();
@@ -435,7 +456,7 @@ function renderBattle(A,pool,mg){
  h+=`<h3>おすすめの行動</h3>`;
  B.myAct.forEach(mi=>{
   const benchIdx=pool.filter(i=>!B.myAct.includes(i)&&!B.myDown[i]).map(i=>({i,hp:myHp(i),mega:i===mg,used:!!(B.myUsed||{})[i],st:(B.myStat||{})[i]||''}));
-  const per=B.oppAct.map(oj=>{const sp=T.opp[oj];return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj],(B.myStat||{})[mi]||'',(B.oppStat||{})[oj]||'',oj)};});
+  const per=B.oppAct.map(oj=>{const sp=oppAt(oj);return {oj,sp,R:optionsFor(state.parties[pi].mons[mi],mi,mi===mg,sp,oHp(oj),myHp(mi),benchIdx,pi,env0,!!(B.myUsed||{})[mi],!!(B.oppUsed||{})[oj],(B.myStat||{})[mi]||'',(B.oppStat||{})[oj]||'',oj)};});
   if(nAct===1){const R=per[0].R;
    h+=`<div class="sub">${esc(monName(pi,mi,mi===mg))} vs ${esc(per[0].sp)}（相手は「${esc(R.set.label)}」で計算）・すばやさ ${R.a.sMe} 対 ${R.a.sOp}</div>`;
    (R.stNote||[]).forEach(n=>{h+=`<div class="adv spd">⚠ ${esc(n)}</div>`;});
@@ -458,11 +479,28 @@ function renderBattle(A,pool,mg){
 }
 
 // ---------- 分析 ----------
+function renderLogs(){const mode=state.mode;const G=state.logs.map((g,k)=>({g,k})).filter(x=>x.g.mode===mode);
+ let h=`<section class="card"><h2>📒 対戦記録（${mode==='single'?'シングル':'ダブル'}）</h2>`;
+ if(!G.length) return h+`<p class="sub">まだ記録がありません。「選出」タブで相手を入力して、試合後に「この試合を記録する」を押すとここにたまっていきます。</p></section>`;
+ const w=G.filter(x=>x.g.res==='win').length,l=G.filter(x=>x.g.res==='lose').length;
+ h+=`<div class="adv ok">${G.length}戦　勝ち ${w}／負け ${l}${w+l?`（勝率 ${Math.round(w/(w+l)*100)}%）`:''}</div></section>`;
+ const S=logStats(mode);const rows=Object.entries(S).sort((a,b)=>b[1].shown-a[1].shown||b[1].picked-a[1].picked);
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>`${esc(k)}${v>1?'×'+v:''}`).join('・');
+ h+=`<section class="card"><h2>よく当たる相手</h2><div class="tw"><table class="cmp sm"><tr><th>ポケモン</th><th>見た</th><th>選出率</th><th>見えた技・持ち物・メガ</th></tr>`;
+ rows.slice(0,40).forEach(([sp,o])=>{const ex=[top(o.i,3),top(o.m,6),top(o.mega,2)].filter(Boolean).join('／');h+=`<tr><td class="nm">${esc(sp)}</td><td>${o.shown}</td><td>${Math.round(o.picked/o.shown*100)}%</td><td style="text-align:left">${ex||'<span class="sub">—</span>'}</td></tr>`;});
+ h+=`</table></div><div class="sub">選出率は「見せ合いで見た回数」のうち実際に出てきた割合です。見えた技・持ち物が多い型は、型の一覧で先頭（📒マーク）に並びます。</div></section>`;
+ h+=`<section class="card"><h2>最近の試合</h2>`;
+ G.slice().reverse().slice(0,30).forEach(({g,k})=>{const d=new Date(g.t);const ds=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  h+=`<div class="adv ${g.res==='win'?'ok':g.res==='lose'?'bad':''}"><b>${g.res==='win'?'勝ち':g.res==='lose'?'負け':'—'}</b> <small>${ds}${g.party?'／'+esc(g.party):''}</small><br><small>相手：${g.opp.map((s,j)=>s?(g.picked.includes(j)?'<b>'+esc((g.mega||{})[j]||s)+'</b>':esc(s)):'').filter(Boolean).join('・')}</small>${g.mine&&g.mine.length?`<br><small>自分：${g.mine.map(esc).join('・')}</small>`:''}<br><button class="btn sm2 gray" data-act="delLog" data-i="${k}">この記録を消す</button></div>`;});
+ h+=`<div class="sub">太字＝実際に出てきたポケモン</div></section>`;
+ h+=`<section class="card"><h2>記録のバックアップ・引っ越し</h2><div class="sub">記録はこの端末のブラウザに保存されています。機種変更や友達と共有するときは、下のコードをコピーして、相手側の「読み込む」欄に貼り付けてください。</div><textarea readonly rows="3" style="width:100%">${esc(JSON.stringify(state.logs))}</textarea><textarea data-login rows="3" style="width:100%" placeholder="ここにコードを貼り付け"></textarea><button class="btn sm2" data-act="impLog">読み込む（重複は自動でスキップ）</button></section>`;
+ return h;}
 function renderAna(){
- const subs=[['cmp','パーティー比較'],['weak','弱点チェック'],['speed','すばやさ']];
+ const subs=[['cmp','パーティー比較'],['weak','弱点チェック'],['speed','すばやさ'],['log','📒対戦記録']];
  let h=`<div class="seg top">${subs.map(([k,l])=>`<button class="${state.ana===k?'on':''}" data-act="ana" data-v="${k}">${l}</button>`).join('')}</div>`;
  if(state.ana==='weak') return h+renderWeak();
  if(state.ana==='speed') return h+renderSpeed();
+ if(state.ana==='log') return h+renderLogs();
  return h+renderCompare();
 }
 function renderWeak(){
@@ -595,7 +633,8 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
+ <li><b>📒対戦記録</b>：試合後に「選出」タブの「この試合を記録する」を押すと、相手の6匹・選出・メガ・見えた技/持ち物がこの端末にたまります。たまった記録は選出予想（選出率）と相手の型の並び順に使われ、「分析」→「対戦記録」で見られます。</li>
+<li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
  <li><b>場の状態</b>：対面画面と、選出タブの試合中の行動ナビで、天気・フィールド・リフレクター・ひかりのかべ・オーロラベール・おいかぜ・トリックルームなどをタップでオン・オフできます。いくつでも同時にオンにでき、ダメージとおすすめ行動にすぐ反映されます。</li>
  <li><b>型を自分で作る</b>：対面の相手の型の横の「✎ 型を自分で作る」で、対戦で見えた持ち物・技・振り方に合わせた型を作って保存できます。選出の判定にも使われます。</li>
  <li><b>共有</b>：編集画面の「パーティーを友達と共有」で、パーティーをコードにして送ったり、もらったコードを読み込んだりできます。</li>
@@ -622,7 +661,7 @@ document.addEventListener('click',e=>{
  else if(a==='resetC'){const keep={hpMe:state.c.hpMe,hpOpp:state.c.hpOpp};state.c=Object.assign({weatherSel:'auto',terrainSel:'auto',crit:false,burnMe:false,burnOpp:false,refMe:false,lightMe:false,veilMe:false,refOpp:false,lightOpp:false,veilOpp:false,twMe:false,twOpp:false,tr:false,hhMe:false,hhOpp:false,popMe:false,popOpp:false,disguise:true,glaiveMe:false,glaiveOpp:false,hits:3,fainted:0,rkMe:zr(),rkOpp:zr()},keep);}
  else if(a==='pick'){const v=t.dataset.v;
   if(t.dataset.kind==='opp'){state.oppSp=v;state.setIdx=0;state.c.hpOpp=100;state.draft=null;}
-  else if(t.dataset.kind==='team'){state.team.opp[+i]=v;saveTeam();}
+  else if(t.dataset.kind==='team'){state.team.opp[+i]=v;if(state.team.oppMega)delete state.team.oppMega[+i];saveTeam();}
   else{const P=state.parties[state.editParty];const k=+i;while(P.mons.length<=k)P.mons.push(null);
    if(!P.mons[k])P.mons[k]={sp:'',nature:'まじめ',ability:'',item:'なし',pts:{H:0,A:0,B:0,C:0,D:0,S:0},moves:['','','','']};
    P.mons[k].sp=v;if(v)P.mons[k].ability=FORMS[v].ab;saveParties();cmpCache={};}}
@@ -650,9 +689,17 @@ document.addEventListener('click',e=>{
  else if(a==='bitem'){const B=bState();const k=t.dataset.kind==='me'?'myUsed':'oppUsed';B[k]=B[k]||{};B[k][+i]=!B[k][+i];saveTeam();}
  else if(a==='brk'){const s=t.dataset.side,k=t.dataset.k;state.c[s]=Object.assign({},state.c[s]);state.c[s][k]=Math.max(-6,Math.min(6,(state.c[s][k]||0)+(+t.dataset.d)));}
  else if(a==='bdown'){const B=bState();const d=t.dataset.kind==='me'?'myDown':'oppDown';B[d][+i]=!B[d][+i];saveTeam();}
- else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{},myStat:{},oppStat:{},oppSet:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
+ else if(a==='bReset'){const T=state.team;T.bt={myHp:{},myDown:{},oppHp:{},oppDown:{},myAct:[],oppAct:[],myUsed:{},oppUsed:{},myStat:{},oppStat:{},oppSet:{},rev:{}};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();}
  else if(a==='ana'){state.ana=t.dataset.v;}
  else if(a==='judge'){state.judge=t.dataset.v;try{localStorage.setItem('pchamp_judge',state.judge);}catch(e){}}
+ else if(a==='saveLog'){const T=state.team;const B=T.bt||{};const opp=T.opp.map(s=>s&&FORMS[s]?s:'');if(!opp.some(Boolean)){alertMsg('相手のポケモンが登録されていません');return;}
+  const picked=opp.map((s,j)=>j).filter(j=>opp[j]&&(T.seen[j]||(B.oppHp||{})[j]!=null||(B.oppDown||{})[j]||(B.oppAct||[]).includes(j)||(B.oppSet||{})[j]||(T.oppMega||{})[j]));
+  const pi=state.party;const mine=state.parties[pi].mons.map((m,i)=>T.mine[i]&&validMon(m)?m.sp:'').filter(Boolean);
+  state.logs.push({t:Date.now(),mode:state.mode,party:state.parties[pi].name||'',opp,mega:Object.assign({},T.oppMega||{}),picked,mine,res:t.dataset.v,rev:JSON.parse(JSON.stringify(B.rev||{}))});saveLogs();
+  state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};state.c.rkMe=zr();state.c.rkOpp=zr();saveTeam();alertMsg(`記録しました（${state.logs.filter(g=>g.mode===state.mode).length}戦目）`);}
+ else if(a==='delLog'){const k=+i;if(state.logs[k]){state.logs.splice(k,1);saveLogs();alertMsg('記録を1件消しました');}}
+ else if(a==='impLog'){const ta=document.querySelector('[data-login]');try{const arr=JSON.parse(ta.value);if(!Array.isArray(arr))throw 0;const have=new Set(state.logs.map(g=>g.t));let n=0;arr.forEach(g=>{if(g&&g.t&&Array.isArray(g.opp)&&!have.has(g.t)){state.logs.push(g);n++;}});state.logs.sort((a,b)=>a.t-b.t);saveLogs();alertMsg(`${n}件読み込みました`);}catch(e){alertMsg('読み込めませんでした（コードを確認してください）');}}
+ else if(a==='oppMega'){const T=state.team;T.oppMega=T.oppMega||{};const j=+i;T.oppMega[j]=T.oppMega[j]===t.dataset.v?'':t.dataset.v;saveTeam();alertMsg(T.oppMega[j]?`${T.opp[j]} → ${T.oppMega[j]} に切り替えました`:`${T.opp[j]} に戻しました`);}
  else if(a==='clearTeam'){state.team={opp:['','','','','',''],seen:[0,0,0,0,0,0],mine:[0,0,0,0,0,0]};saveTeam();}
  else if(a==='cmpParty'){state.cmpParty=+i;}
  else if(a==='editParty'){state.editParty=+i;}
@@ -668,7 +715,8 @@ function onInput(e){
   if(!v){delete B.oppSet[j];}
   else if(v.startsWith('s:')){B.oppSet[j]={sp,i:+v.slice(2)};}
   else{const isI=v.startsWith('i:');const x=v.slice(2);const hit=s.map((z,i)=>i).filter(i=>isI?s[i].item===x:(s[i].moves||[]).includes(x));
-   if(hit.length){B.oppSet[j]={sp,i:hit[0]};alertMsg(`「${x}」に合う型：${hit.map(i=>s[i].label).join('・')}${hit.length>1?'（1つ目で計算）':''}`);}else alertMsg(`「${x}」を持つ型はありません`);}
+   B.rev=B.rev||{};B.rev[j]=B.rev[j]||{m:[],i:[]};const rk=isI?'i':'m';if(!B.rev[j][rk].includes(x))B.rev[j][rk].push(x);
+   if(hit.length){B.oppSet[j]={sp,i:hit[0]};alertMsg(`「${x}」に合う型：${hit.map(i=>s[i].label).join('・')}${hit.length>1?'（1つ目で計算）':''}`);}else alertMsg(`「${x}」を持つ型はありません（記録には残します）`);}
   saveTeam();render();return;}
  if(t.dataset.bst&&e.type==='change'){const B=bState();const k=t.dataset.bst==='me'?'myStat':'oppStat';B[k]=B[k]||{};B[k][+t.dataset.i]=t.value;saveTeam();render();return;}
  if(t.dataset.seen!=null&&e.type==='change'){state.team.seen[+t.dataset.seen]=t.checked?1:0;saveTeam();render();return;}
@@ -706,4 +754,5 @@ function onInput(e){
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.search){const l=t.nextElementSibling;l.innerHTML=pickList(t.dataset.search,t.dataset.search!=='opp'?'':t.value,t.dataset.i);l.classList.add('on');if(t.dataset.search!=='opp')t.select();}});
 document.addEventListener('input',onInput);
 document.addEventListener('change',onInput);
-state.team=loadTeam();loadView();try{const j=localStorage.getItem('pchamp_judge');if(JUDGE[j])state.judge=j;}catch(e){}render();
+state.logs=loadLogs();state.team=loadTeam();loadView();try{const j=localStorage.getItem('pchamp_judge');if(JUDGE[j])state.judge=j;}catch(e){}render();
+

@@ -92,7 +92,7 @@ table.cmp.sm td{font-size:15px;font-weight:700}
 .grid2 .pick input{width:100%}
 .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .grid2 label>input,.grid2 label>select,.grid2 label>.pick{width:100%;min-width:0}
-.trow{display:flex;align-items:flex-start;gap:6px;margin-bottom:4px}
+.trow{display:flex;align-items:flex-start;gap:6px;margin-bottom:4px;flex-wrap:wrap}
 .trow .no{width:24px;padding-top:6px;color:var(--sub);font-size:13px}
 .trow .grow{flex:1;min-width:0}.trow .grow input{width:100%;margin-bottom:4px}
 .tg.sm{font-size:12px;margin:6px 0 0;white-space:nowrap}
@@ -177,12 +177,17 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .stsel{font-size:12px;padding:3px 4px;border-radius:6px;max-width:118px}
 .stsel.on{background:#7b3fb8;color:#fff;border-color:#7b3fb8}
 
-.mi{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;margin-right:5px;vertical-align:middle;text-shadow:0 1px 2px rgba(0,0,0,.55);flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
-.mi.mg{box-shadow:0 0 0 2px #f2b600}
-.trow .no .mi{margin:0}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
 .steps span{flex:1;min-width:96px;text-align:center;font-size:12px;padding:6px 4px;border-radius:8px;background:rgba(127,127,127,.12);color:#888}
 .steps span.now{background:#2f6fde;color:#fff;font-weight:700}
 .steps span.done{background:#2a9d5c;color:#fff}
 .ssel{flex-basis:100%;display:flex;gap:6px;align-items:center;margin-top:4px}
 .ssel select{font-size:12px;padding:3px 4px;border-radius:6px;max-width:220px}
+
+.mgb{flex-basis:100%;display:flex;gap:6px;margin:2px 0 2px 30px}
+.brow .mgb{margin-left:0;flex-basis:auto}
+.mgb button{font-size:12px;padding:3px 10px;border-radius:14px;border:1px dashed #c99a00;background:transparent;color:#b08600;font-weight:700}
+.mgb button.on{background:#f2b600;color:#222;border-style:solid}
+
+.chip.win{border-color:#2a9d5c;color:#2a9d5c;font-weight:700}
+.chip.lose{border-color:#d64545;color:#d64545;font-weight:700}
