@@ -118,7 +118,7 @@ function renderMatch(){
 const teamOpp=(state.team&&state.team.opp||[]).map((s,j)=>s&&FORMS[s]?oppAt(j):'').filter(Boolean);
  h+=`<section class="card"><h2>相手のポケモン <small>（${state.mode==='single'?'シングル':'ダブル'}でよく見る型）</small></h2>
  ${teamOpp.length?`<div class="sub">登録した相手のパーティー</div><div class="chips">${teamOpp.map(s=>`<button class="chip ${s===state.oppSp?'on':''}" data-act="pick" data-kind="opp" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}<div class="pick"><div class="cur">選択中：<b>${esc(state.oppSp)}</b>${pool[state.oppSp]?' <span class="tag">型あり</span>':''}</div><input class="big" data-search="opp" placeholder="🔍 名前を入力して探す（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>
- <div class="chips">${sets.map((s,i)=>`<button class="chip ${state.setIdx===i?'on':''}" data-act="set" data-i="${i}">${esc(s.label)}</button>`).join('')}${sets.length>1?`<button class="chip ${state.setIdx==='all'?'on':''}" data-act="set" data-i="all">全部の型</button>`:''}<button class="chip add" data-act="cdOpen">✎ 型を自分で作る</button></div>${renderCustomEditor()}`;
+ <div class="chips">${sets.map((s,i)=>`<button class="chip ${state.setIdx===i?'on':''}" data-act="set" data-i="${i}">${esc(s.label)}</button>`).join('')}${sets.length>1?`<button class="chip ${state.setIdx==='all'?'on':''}" data-act="set" data-i="all">全部の型</button>`:''}<button class="chip add" data-act="cdOpen">✎ 型を自分で作る</button></div>${renderCustomEditor()}${usagePanel(state.oppSp)}`;
  const showSets=state.setIdx==='all'?sets.map((s,i)=>[i,s]):[[state.setIdx,sets[state.setIdx]]];
  const opps=showSets.map(([i,s])=>({i,s,b:oppBattler(state.oppSp,s)}));
  opps.forEach(o=>{h+=`<div class="mon"><div class="mn">${esc(o.s.label)}：${esc(o.b.form)} ${o.b.types.map(tb).join('')}</div><div class="sub">${esc(o.s.nature)}／${esc(o.b.ability)}／${esc(o.s.item)}／${o.s.ptsKey}振り<br><b>${statLine(o.b.stats)}</b><br>技：${o.s.moves.map(esc).join('・')}</div></div>`;});
@@ -397,13 +397,21 @@ function renderSaveLog(A){const T=state.team;const B=T.bt||{};const rv=Object.va
  return `<section class="card"><h2>📒 この試合を記録する</h2><div class="sub">試合が終わったら押してください。相手の6匹・先発（ナビで最初に選んだ相手、または「先発」ボタン）・選出（「出た」やナビで選んだポケモン）・メガ・見えた技/持ち物（今 ${rv}件）を記録して、次から選出予想と型の並び順に使います。記録はこの端末の中だけに保存されます。</div><div class="chips"><button class="chip win" data-act="saveLog" data-v="win">勝ちで記録</button><button class="chip lose" data-act="saveLog" data-v="lose">負けで記録</button><button class="chip" data-act="saveLog" data-v="">勝敗なしで記録</button></div><div class="sub">記録すると相手の入力と試合中ナビはリセットされます。記録の確認は「分析」→「対戦記録」。</div></section>`;}
 // ---------- 試合中の行動ナビ ----------
 function oppSetForNav(sp,j){const s=setsFor(sp);if(j!=null&&state.team&&state.team.bt){const k=(state.team.bt.oppSet||{})[j];if(k&&k.sp===sp&&s[k.i]){const x=s[k.i];if(!(FORMS[sp]&&FORMS[sp].mega)&&x.form&&FORMS[x.form]&&FORMS[x.form].mega)return Object.assign({},x,{form:sp,label:'メガ前・'+x.label});return x;}}const c=s.find(x=>x.custom);if(c)return c;if(j!=null&&!(FORMS[sp]&&FORMS[sp].mega)){const nm0=s.find(x=>!(x.form&&FORMS[x.form]&&FORMS[x.form].mega));if(nm0)return nm0;const b0=s[0];if(b0&&b0.form&&FORMS[b0.form]&&FORMS[b0.form].mega)return Object.assign({},b0,{form:sp,label:'メガ前・'+b0.label});}return s[0];}
+// ---------- 採用率データ（USAGE） ----------
+function usageOf(sp,mode){const m=mode||state.mode;const b=(typeof MEGA_BASE!=='undefined'&&MEGA_BASE[sp])||sp;return (USAGE[m]||{})[b]||(USAGE[m]||{})[sp]||null;}
+function usageBars(list,n,cls){return list.slice(0,n).map(([k,v])=>`<div class="ub ${cls||''}"><span class="ubn">${esc(k)}</span><span class="ubb"><i style="width:${Math.min(100,v)}%"></i></span><span class="ubv">${v.toFixed(1)}%</span></div>`).join('');}
+function usagePanel(sp){const U=usageOf(sp);const other=usageOf(sp,state.mode==='single'?'double':'single');
+ const head=`<summary><b>📊 ${esc(MEGA_BASE[sp]||sp)}の採用率</b>（${state.mode==='single'?'シングル':'ダブル'}）</summary>`;
+ if(!U) return `<details class="usg" ${state.usgOpen?'open':''} data-uopen="1">${head}<div class="sub">このルールの採用率データはまだありません${other?'（'+(state.mode==='single'?'ダブル':'シングル')+'にはあります。上でルールを切り替えると見られます）':''}。毎日の更新で順番に増やしています。</div></details>`;
+ let h=`<details class="usg" ${state.usgOpen!==false?'open':''} data-uopen="1">${head}<div class="ugrid"><div><h4>技</h4>${usageBars(U.w||[],10)}</div><div><h4>持ち物</h4>${usageBars(U.i||[],6,'it')}<h4>特性</h4>${usageBars(U.a||[],3,'ab')}<h4>性格</h4>${usageBars(U.n||[],3,'na')}${(U.p||[]).length?`<h4>一番多い能力ポイントの振り方</h4><div class="sub">${esc(U.p[0][0])}（${U.p[0][1]}%）</div>`:''}</div></div><div class="sub">出典：${esc(USAGE_META.src||'')}・シーズン${esc(USAGE_META.season||'')}（${esc(USAGE_META.date||'')}時点）。技は上位10個までの表示です。</div></details>`;
+ return h;}
 function revOf(j){const B=bState();B.rev=B.rev||{};return B.rev[j]=B.rev[j]||{m:[],i:[]};}
 function autoPickSet(j){const T=state.team;const sp=oppAt(j);const s=setsFor(sp);const B=bState();B.oppSet=B.oppSet||{};const cur=B.oppSet[j];if(cur&&cur.sp===sp&&!cur.auto)return;
  const r=revOf(j);let bi=-1,bv=0;s.forEach((x,i)=>{const hit=(x.moves||[]).filter(m=>r.m.includes(m)).length+(r.i.includes(x.item)?2:0);const v=hit?hit+(!!(x.form&&FORMS[x.form]&&FORMS[x.form].mega)===!!(FORMS[sp]&&FORMS[sp].mega)?0.5:0):0;if(v>bv){bv=v;bi=i;}});
  if(bi>=0)B.oppSet[j]={sp,i:bi,auto:1};else if(cur&&cur.auto)delete B.oppSet[j];}
 function oppMoves(set,j){if(j==null||!state.team||!state.team.bt)return set.moves;const r=((state.team.bt.rev||{})[j]||{}).m||[];const known=r.filter(m=>MOVES[m]);if(!known.length)return set.moves;return known.concat((set.moves||[]).filter(m=>!known.includes(m))).slice(0,Math.max(4,known.length));}
 function mvRow(j){const T=state.team;const r=((T.bt||{}).rev||{})[j]||{m:[],i:[]};const open=state.mvOpen===j;
- return `<div class="mvr">${r.m.map((m,k)=>`<span class="mvc">${esc(m)}<button data-act="delMv" data-i="${j}" data-k="${k}" aria-label="消す">×</button></span>`).join('')}<button class="mvadd" data-act="mvOpen" data-i="${j}">${open?'閉じる':'＋見えた技'}</button>${open?`<div class="pick" style="flex-basis:100%"><input data-search="mv" data-i="${j}" placeholder="🔍 技の名前（ひらがなOK）" autocomplete="off"><div class="plist"></div></div>`:''}</div>`;}
+ return `<div class="mvr">${r.m.map((m,k)=>`<span class="mvc">${esc(m)}<button data-act="delMv" data-i="${j}" data-k="${k}" aria-label="消す">×</button></span>`).join('')}<button class="mvadd" data-act="mvOpen" data-i="${j}">${open?'閉じる':'＋見えた技'}</button>${open?`${(()=>{const U=usageOf(oppAt(j));if(!U)return '';const q=(U.w||[]).filter(([m])=>!r.m.includes(m)).slice(0,10);return q.length?`<div class="qmv"><small>よく採用されている技（タップで記録）</small>${q.map(([m,v])=>`<button data-act="pick" data-kind="mv" data-i="${j}" data-v="${esc(m)}">${esc(m)} <small>${Math.round(v)}%</small></button>`).join('')}</div>`:'';})()}<div class="pick" style="flex-basis:100%"><input data-search="mv" data-i="${j}" placeholder="🔍 一覧にない技は名前で探す" autocomplete="off"><div class="plist"></div></div>`:''}</div>`;}
 function setSel(sp,j){const s=setsFor(sp);if(s.length<2)return '';const B=bState();const k=(B.oppSet||{})[j];const cur=k&&k.sp===sp?k.i:-1;
  const mv=[...new Set(s.flatMap(x=>x.moves||[]))].sort();const it=[...new Set(s.map(x=>x.item).filter(x=>x&&x!=='なし'))];
  const shown=oppSetForNav(sp,j);
@@ -676,7 +684,8 @@ function renderHelp(){
  <li><b>選出</b>：相手の6匹を登録すると、相手の選出予想・おすすめ選出・相手ごとに出すべきポケモンが出ます。</li>
  <li><b>分析</b>：パーティー比較（3パーティーの得意・苦手）、弱点チェック（タイプごとの弱点の数と攻撃範囲）、すばやさ比較（よく見る相手との速さの順番）を見られます。</li>
  <li><b>耐久調整</b>：対面画面の一番下で、相手の技を確定で耐えるのに必要なHPと防御（特防）の振り方を探せます。見つかった振り方はボタン1つでパーティーに反映できます。</li>
- <li><b>見えた技の記録</b>：「選出」タブの相手の欄や試合中ナビの「＋見えた技」から、相手が使った技を何個でも記録できます（4つ全部じゃなくてOK）。記録した技は、その試合の計算（相手の攻撃）に入り、合う型に自動で切り替わります。試合を記録すると「分析」→「対戦記録」でよく採用されている技として集計されます。</li>
+ <li><b>📊 採用率</b>：「対面」タブで相手を選ぶと、そのポケモンの技・持ち物・特性・性格の採用率（ポケモンDBの集計）が見られます。「＋見えた技」を押すと、よく採用されている技がボタンで出るので、タップするだけで記録できます。</li>
+<li><b>見えた技の記録</b>：「選出」タブの相手の欄や試合中ナビの「＋見えた技」から、相手が使った技を何個でも記録できます（4つ全部じゃなくてOK）。記録した技は、その試合の計算（相手の攻撃）に入り、合う型に自動で切り替わります。試合を記録すると「分析」→「対戦記録」でよく採用されている技として集計されます。</li>
 <li><b>設置技</b>：「場の状態」でステロ・まきびし（1〜3枚）・どくびし（1〜2枚）・ねばねばネットを、自分の場／相手の場それぞれに入れられます。交代先の計算に、出てきたときの削り（タイプ相性・浮いているか・あつぞこブーツ・マジックガードも考慮）が入ります。</li>
 <li><b>📒対戦記録</b>：相手の先発も記録され、「分析」→「対戦記録」で先発率と、サイトの選出予想・先発予想がどれくらい当たっているか（外れたポケモン）が見られます。試合後に「選出」タブの「この試合を記録する」を押すと、相手の6匹・選出・メガ・見えた技/持ち物がこの端末にたまります。たまった記録は選出予想（選出率）と相手の型の並び順に使われ、「分析」→「対戦記録」で見られます。</li>
 <li><b>試合中の行動ナビ</b>：相手の「型」は、見えた技や持ち物を選ぶと合う型に切り替わります。HP・ひんしに加えて、状態異常（やけど・まひ・どく・もうどく・ねむり・こおり）、タスキやふうせんなどの持ち物を使ったか、つるぎのまい・いかく などの能力変化も入れられます。</li>
@@ -760,7 +769,7 @@ document.addEventListener('click',e=>{
  else return;
  render();
 });
-document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;if(e.target.dataset&&e.target.dataset.fopen)state.fieldOpen=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.cond)state.condOpen=e.target.open;if(e.target.dataset&&e.target.dataset.fopen)state.fieldOpen=e.target.open;if(e.target.dataset&&e.target.dataset.uopen)state.usgOpen=e.target.open;},true);
 function onInput(e){
  const t=e.target;
  if(t.dataset.bset!=null&&e.type==='change'){const B=bState();B.oppSet=B.oppSet||{};const j=+t.dataset.bset;const sp=t.dataset.sp;const s=setsFor(sp);const v=t.value;

@@ -200,3 +200,19 @@ table.cmp th{background:#232735}.tot td{background:#1f2230}
 .mvc{display:inline-flex;align-items:center;gap:2px;font-size:12px;padding:2px 4px 2px 9px;border-radius:12px;background:rgba(127,127,127,.15)}
 .mvc button{border:0;background:transparent;color:inherit;font-size:14px;padding:0 4px;line-height:1}
 .mvadd{font-size:12px;padding:3px 10px;border-radius:14px;border:1px dashed #888;background:transparent;color:inherit}
+
+.usg{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.usg summary{cursor:pointer;font-size:14px}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+@media(max-width:560px){.ugrid{grid-template-columns:1fr}}
+.usg h4{margin:8px 0 3px;font-size:12px;color:var(--sub)}
+.ub{display:grid;grid-template-columns:8.5em 1fr 3.4em;align-items:center;gap:5px;font-size:12px;margin:2px 0}
+.ubn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubb{height:8px;background:rgba(127,127,127,.15);border-radius:4px;overflow:hidden}
+.ubb i{display:block;height:100%;background:#4a7bd8;border-radius:4px}
+.ub.it .ubb i{background:#d8914a}.ub.ab .ubb i{background:#5aa36a}.ub.na .ubb i{background:#a05ad8}
+.ubv{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.qmv{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.qmv small{flex-basis:100%;color:var(--sub)}
+.qmv button{font-size:12px;padding:4px 9px;border-radius:14px;border:1px solid #4a7bd8;background:transparent;color:#4a7bd8}
+.qmv button small{color:inherit;opacity:.75}

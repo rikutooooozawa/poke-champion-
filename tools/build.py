@@ -1,7 +1,9 @@
+import subprocess,sys
 import os
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.path.exists(os.path.join(R,'data','usage_raw.txt')): subprocess.run([sys.executable,os.path.join(R,'tools','usage.py')],check=True)
 S=os.path.join(R,'src')
-css=open(os.path.join(S,'style.css')).read(); eng=open(os.path.join(S,'data.js')).read()+'\n'+open(os.path.join(S,'engine.js')).read(); ui=open(os.path.join(S,'ui.js')).read()
+css=open(os.path.join(S,'style.css')).read(); eng=open(os.path.join(S,'data.js')).read()+'\n'+open(os.path.join(S,'engine.js')).read()+'\n'+(open(os.path.join(S,'usage.js')).read() if os.path.exists(os.path.join(S,'usage.js')) else 'const USAGE={single:{},double:{}};const USAGE_META={};'); ui=open(os.path.join(S,'ui.js')).read()
 html=f'''<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ポケチャン ダメ計＆対面ナビ</title><style>{css}</style></head>
