@@ -831,4 +831,13 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset
 document.addEventListener('input',onInput);
 document.addEventListener('change',onInput);
 state.logs=loadLogs();state.team=loadTeam();loadView();try{const j=localStorage.getItem('pchamp_judge');if(JUDGE[j])state.judge=j;}catch(e){}render();
+// ?tpl=番号 のリンクで開くと、おすすめ構築を空いているパーティー枠に入れる（空きがなければ上書きしない）
+(function(){let k=null;try{k=new URLSearchParams(location.search).get('tpl');}catch(e){}if(k==null)return;const T=TEMPLATE_PARTIES[+k];
+ try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+ if(!T)return;let msg;const have=state.parties.findIndex(p=>p&&p.name===T.name);
+ if(have>=0){state.party=have;msg=`「${T.name}」はパーティー${have+1}に入っています`;}
+ else{const e=state.parties.findIndex(p=>!p||!(p.mons||[]).some(m=>m&&m.sp));
+  if(e<0)msg='空いているパーティー枠がないので入れませんでした。「編集」で枠を選んで「おすすめ構築を読み込む」から入れてください';
+  else{state.parties[e]={name:T.name,mons:JSON.parse(JSON.stringify(T.mons))};saveParties();state.party=e;state.editParty=e;cmpCache={};teamCache={};msg=`「${T.name}」をパーティー${e+1}に入れました`;}}
+ render();setTimeout(()=>alertMsg(msg),300);})();
 
