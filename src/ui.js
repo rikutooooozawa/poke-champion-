@@ -686,6 +686,7 @@ function renderEdit(){
  <textarea class="code" readonly data-codeout="1">${esc(code)}</textarea><button class="btn sm2" data-act="copyCode">コードをコピー</button> <span class="sub" id="copyMsg"></span>
  <h3>コードを読み込む</h3><div class="sub">友達からもらったコードを貼り付けて「読み込む」を押すと、今開いているパーティー（${esc(P.name)}）が置き換わります。</div>
  <textarea class="code" data-codein="1" placeholder="PC1:… を貼り付け"></textarea><button class="btn sm2" data-act="importCode">読み込む</button> <span class="sub" id="impMsg"></span></section>`;
+ h+=`<section class="card"><h2>📥 おすすめ構築を読み込む</h2><div class="sub">押すと、今開いているパーティー（${esc(P.name)}）がその構築に置き換わります。ゲーム内では「チームID」を入れると同じ構築をレンタル・育成できます。</div>${TEMPLATE_PARTIES.map((T,k)=>`<div class="adv"><b>${esc(T.name)}</b><br><small>${T.mons.map(m=>esc(m.sp)).join('・')}<br>${esc(T.note)}<br>出典：${esc(T.src)}${T.id?`／チームID <b>${esc(T.id)}</b>`:''}</small><br><button class="btn sm2" data-act="loadTpl" data-i="${k}">このパーティー枠に読み込む</button></div>`).join('')}</section>`;
  h+=`<section class="card"><button class="btn" data-act="resetParty">このパーティーを初期状態に戻す</button></section>`;
  return h;
 }
@@ -737,6 +738,7 @@ document.addEventListener('click',e=>{
  else if(a==='copyCode'){const ta=document.querySelector('[data-codeout]');const msg=document.getElementById('copyMsg');
   const ok=()=>{msg.textContent='コピーしました';};const ng=()=>{ta.focus();ta.select();msg.textContent='選択したので長押しでコピーしてください';};
   try{navigator.clipboard.writeText(ta.value).then(ok,ng);}catch(err){ng();} return;}
+ else if(a==='loadTpl'){const T=TEMPLATE_PARTIES[+i];if(T){state.parties[state.editParty]={name:T.name,mons:JSON.parse(JSON.stringify(T.mons))};saveParties();cmpCache={};teamCache={};alertMsg(`「${T.name}」を読み込みました`);}}
  else if(a==='importCode'){const v=(document.querySelector('[data-codein]').value||'').trim();const msg=document.getElementById('impMsg');
   try{if(!v.startsWith('PC1:'))throw 0;const P=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));if(!P||!Array.isArray(P.mons))throw 0;
    P.mons=P.mons.slice(0,6).map(m=>m&&FORMS[m.sp]?{sp:m.sp,nature:NATURES[m.nature]?m.nature:'まじめ',ability:String(m.ability||FORMS[m.sp].ab),item:String(m.item||'なし'),pts:Object.fromEntries(SK.map(k=>[k,Math.max(0,Math.min(32,+((m.pts||{})[k])||0))])),moves:(m.moves||[]).slice(0,4).map(String)}:null);
