@@ -420,7 +420,7 @@ function calcStats(form,nature,pts){
 }
 // mon: {sp|form, nature, ability, item, pts, moves}, megaOn
 function buildBattler(mon,side,megaOn){
- let form=mon.form||mon.sp; let item=mon.item||'なし'; let ability=mon.ab||mon.ability;
+ let form=mon.form||mon.sp; let item=mon.item||'なし'; let ability=mon.ab||mon.ability; const baseAb=ability||(FORMS[form]&&FORMS[form].ab);
  const st=STONES[item];
  let isMega=false;
  if(st && megaOn!==false && (st[0].includes(mon.sp)||st[1]===form)){form=st[1];isMega=true;}
@@ -429,7 +429,7 @@ function buildBattler(mon,side,megaOn){
  const effItem = (isMega||STONES[item])?'なし':item;
  const stats=calcStats(form,mon.nature,mon.pts); let bladeStats=stats;
  if(ability==='バトルスイッチ'){const b=FORMS[form].b;const n=NATURES[mon.nature]||[null,null];const m=k=>(n[0]===k?1.1:n[1]===k?0.9:1);bladeStats=Object.assign({},stats,{A:Math.floor((b[2]+20+(+mon.pts.A||0))*m('A')),C:Math.floor((b[4]+20+(+mon.pts.C||0))*m('C'))});}
- return {side,sp:mon.sp||form,form,types:FORMS[form].t,ability,item:effItem,rawItem:item,isMega,nature:mon.nature,pts:mon.pts,stats,bladeStats,moves:(mon.moves||[]).filter(Boolean)};
+ return {side,sp:mon.sp||form,form,types:FORMS[form].t,ability,baseAb,item:effItem,rawItem:item,isMega,nature:mon.nature,pts:mon.pts,stats,bladeStats,moves:(mon.moves||[]).filter(Boolean)};
 }
 function grounded(b,env){return !b.types.includes('ひこう') && b.ability!=='ふゆう' && !(b.item==='ふうせん' && env.balloon[b.side]);}
 function movePrio(mvName,att,env){const mv=MOVES[mvName];if(!mv)return 0;let p=mv.p||0;if(mv.glide&&env.terrain==='グラス'&&grounded(att,env))p=1;if(att.ability==='いたずらごころ'&&mv.cat==='X')p+=1;return p;}
@@ -528,7 +528,9 @@ function calc(att,def,mvName,env){
  if(crit){if(aR<0)aR=0;if(dR>0)dR=0;}
  if(aAb==='とくじょう'&&!physical){aR=Math.min(6,aR+1);notes.push('とくじょうで とくこう+1（出てきた時）');}
  if(aAb==='てんねん') dR=0; if(dAb==='てんねん') aR=0;
- let A=Math.floor(aStats[aKey]*rankMul(aR)), D=Math.floor(def.stats[dKey]*rankMul(dR));
+ // ワンダールーム：ぼうぎょ と とくぼう の実数値を入れ替える（ランクはそのまま）
+ const dStatKey=env.wr?(dKey==='B'?'D':'B'):dKey; if(env.wr)notes.push('ワンダールーム中（ぼうぎょ・とくぼう入れ替え）');
+ let A=Math.floor(aStats[aKey]*rankMul(aR)), D=Math.floor(def.stats[dStatKey]*rankMul(dR));
  let aMul=1;
  if(physical&&(aAb==='ちからもち'||aAb==='ヨガパワー')) aMul*=2;
  if(physical&&att.item==='こだわりハチマキ') aMul*=1.5;
@@ -537,6 +539,8 @@ function calc(att,def,mvName,env){
  if(pinch[aAb]===type&&env.hp[att.side]<=33.4){aMul*=1.5;notes.push(aAb+'発動');}
  if(aAb==='サンパワー'&&!physical&&weather==='はれ') aMul*=1.5;
  if(aAb==='トランジスタ'&&type==='でんき') aMul*=5325/4096;
+ // もらいび発動中：ほのお技1.5倍（12/2の調整でメガシンカしても引き継ぐ）
+ if(type==='ほのお'&&env.ff&&env.ff[att.side]&&(aAb==='もらいび'||att.baseAb==='もらいび')){aMul*=1.5;notes.push('もらいび発動中でほのお技1.5倍');}
  if(aAb==='りゅうのあぎと'&&type==='ドラゴン') aMul*=1.5;
  if(aAb==='スロースタート'&&physical){aMul*=0.5;notes.push('スロースタート中（出てから5ターン）は こうげき半分');}
  const burned=env.burn[att.side]||att.item==='かえんだま'||att.status==='やけど';
